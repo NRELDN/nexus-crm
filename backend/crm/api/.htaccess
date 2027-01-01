@@ -21,6 +21,21 @@ DirectoryIndex index.php
   </IfModule>
 </FilesMatch>
 
+# ---------------------------------------------------------------- auth header
+# Shared PHP hosts (AwardSpace included) hand the request to PHP as CGI/FastCGI
+# and drop the Authorization header on the way. Without this passthrough every
+# authenticated call answers 401, and it has to live in the package so a plain
+# upload is enough - nobody has to remember to re-add it after a deploy.
+<IfModule mod_setenvif.c>
+  SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTP:Authorization} .
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+</IfModule>
+
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "same-origin"

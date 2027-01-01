@@ -8,20 +8,37 @@ function token_hash(string $token): string
     return hash('sha256', $token);
 }
 
+/**
+ * The access token, however this host delivers it.
+ *
+ * CGI/FastCGI setups drop the Authorization header unless .htaccess puts it
+ * back, so we also look at REDIRECT_HTTP_AUTHORIZATION, at whatever
+ * apache_request_headers() reports, and finally at X-Auth-Token, which the app
+ * sends alongside the bearer header for exactly this reason.
+ */
 function bearer_token(): ?string
 {
-    $header = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
-    if ($header === '' && function_exists('apache_request_headers')) {
-        $headers = apache_request_headers();
-        foreach ($headers as $k => $v) {
-            if (strcasecmp($k, 'Authorization') === 0) {
-                $header = $v;
-                break;
+    $candidates = [
+        $_SERVER['HTTP_AUTHORIZATION'] ?? '',
+        $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '',
+    ];
+    if (function_exists('apache_request_headers')) {
+        foreach (apache_request_headers() as $k => $v) {
+            if (strcasecmp((string) $k, 'Authorization') === 0) {
+                $candidates[] = (string) $v;
+            }
+            if (strcasecmp((string) $k, 'X-Auth-Token') === 0) {
+                $candidates[] = 'Bearer ' . (string) $v;
             }
         }
     }
-    if (preg_match('/^Bearer\s+([A-Za-z0-9]{32,128})$/i', trim($header), $m) === 1) {
-        return $m[1];
+    if (isset($_SERVER['HTTP_X_AUTH_TOKEN'])) {
+        $candidates[] = 'Bearer ' . (string) $_SERVER['HTTP_X_AUTH_TOKEN'];
+    }
+    foreach ($candidates as $header) {
+        if (preg_match('/^Bearer\s+([A-Za-z0-9]{32,128})$/i', trim($header), $m) === 1) {
+            return $m[1];
+        }
     }
     return null;
 }

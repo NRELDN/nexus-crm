@@ -9,7 +9,7 @@ function send_cors(): void
         header('Access-Control-Allow-Origin: ' . $origin);
         header('Access-Control-Allow-Credentials: true');
         header('Vary: Origin');
-        header('Access-Control-Allow-Headers: Authorization, Content-Type, X-Setup-Key');
+        header('Access-Control-Allow-Headers: Authorization, Content-Type, X-Setup-Key, X-Auth-Token');
         header('Access-Control-Allow-Methods: GET, POST, PATCH, OPTIONS');
         header('Access-Control-Max-Age: 600');
     }

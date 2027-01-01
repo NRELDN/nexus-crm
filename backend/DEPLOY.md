@@ -189,3 +189,21 @@ PATCH /v1/crm/notifications/{id}       (تحديد كمقروء)
 - مينفعش تنزّل آخر أدمن نشط لدور أقل (422 `last_admin`)، ومينفعش توقف حسابك.
 - الـ ENUM في `crm_users.role` بقى `admin/manager/agent`؛ الترقية بتحصل لوحدها
   (`schema_version` بقى 4).
+
+## 12. هيدر التوثيق (مهم بعد كل رفع)
+
+الاستضافات المشتركة زي AwardSpace بتشغّل PHP كـ CGI/FastCGI، وساعتها السيرفر
+بيرمي هيدر `Authorization` قبل ما PHP تشوفه، وكل نداء محمي بيرجع 401.
+
+الحل بقى جوه الحزمة نفسها، مش خطوة يدوية:
+
+- `api/.htaccess` فيه `SetEnvIf Authorization` و`RewriteRule` بترجّع الهيدر
+  لـ PHP (`HTTP_AUTHORIZATION`). رفع الملفات كفاية.
+- `lib/auth.php` بيقرأ التوكن من `HTTP_AUTHORIZATION` أو
+  `REDIRECT_HTTP_AUTHORIZATION` أو `apache_request_headers()`.
+- التطبيق بيبعت نفس التوكن في هيدرين: `Authorization: Bearer ...` و
+  `X-Auth-Token: ...`، والـ CORS بيسمح بالاتنين. لو استضافة رمت الأول، التاني
+  بيشتغل من غير أي تدخل.
+
+لو الـ 401 رجع تاني بعد رفع: جرّب `curl -H 'X-Auth-Token: <token>'
+https://.../crm/api/v1/auth/me`. لو ردّ، المشكلة في الهيدر الأول وبس.
