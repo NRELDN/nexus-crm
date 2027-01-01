@@ -267,6 +267,33 @@ class _RevenuePainter extends CustomPainter {
       );
     }
 
+    // English month labels are placed by measurement: walk the bars and take
+    // a label only when it clears the previous one, then make sure the
+    // highlighted (latest) bar keeps its label by dropping a neighbour.
+    final Set<int> enLabels = <int>{};
+    if (en && points.isNotEmpty) {
+      final List<double> xs = <double>[];
+      final List<double> ws = <double>[];
+      for (int i = 0; i < points.length; i++) {
+        xs.add(plotX0 + slot * (i + 0.5));
+        ws.add(_measure(tr(points[i].label), AppText.bodySm));
+      }
+      double cursor = double.negativeInfinity;
+      for (int i = 0; i < points.length; i++) {
+        final double left = xs[i] - ws[i] / 2;
+        if (left >= cursor) {
+          enLabels.add(i);
+          cursor = left + ws[i] + 10;
+        }
+      }
+      final int lastIdx = points.length - 1;
+      if (!enLabels.contains(lastIdx)) {
+        final int? prev = enLabels.isEmpty ? null : enLabels.reduce((int a, int b) => a > b ? a : b);
+        if (prev != null) enLabels.remove(prev);
+        enLabels.add(lastIdx);
+      }
+    }
+
     // Bars, left-to-right in English and right-to-left in Arabic.
     for (int i = 0; i < points.length; i++) {
       final RevenuePoint p = points[i];
@@ -294,9 +321,17 @@ class _RevenuePainter extends CustomPainter {
             ..color = AppColors.cyan,
         );
       }
-      // Month label under every other bar.
-      if (i % 2 == 0 || last) {
-        _text(canvas, tr(p.label), Offset(cx - 12, size.height - _bottomPad + 6), AppText.bodySm);
+      // Month labels. Arabic keeps its every-other-bar rhythm; English labels
+      // are measured and any that would touch the previous one are skipped, so
+      // the axis stays readable at phone width.
+      final String monthLabel = tr(p.label);
+      if (en) {
+        if (enLabels.contains(i)) {
+          final double w = _measure(monthLabel, AppText.bodySm);
+          _text(canvas, monthLabel, Offset(cx - w / 2, size.height - _bottomPad + 6), AppText.bodySm);
+        }
+      } else if (i % 2 == 0 || last) {
+        _text(canvas, monthLabel, Offset(cx - 12, size.height - _bottomPad + 6), AppText.bodySm);
       }
     }
 
@@ -322,6 +357,14 @@ class _RevenuePainter extends CustomPainter {
         ..strokeCap = StrokeCap.round,
     );
     canvas.restore();
+  }
+
+  double _measure(String text, TextStyle style) {
+    final TextPainter painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: en ? TextDirection.ltr : TextDirection.rtl,
+    )..layout();
+    return painter.width;
   }
 
   void _text(Canvas canvas, String text, Offset at, TextStyle style) {

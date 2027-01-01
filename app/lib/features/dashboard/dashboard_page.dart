@@ -250,16 +250,35 @@ class _RevenueCard extends StatelessWidget {
           const SizedBox(height: Gap.sm),
           RevenueChart(points: points, height: 226),
           const SizedBox(height: Gap.md),
-          Row(
-            children: <Widget>[
-              _MiniStat(
-                label: tr('أفضل شهر'),
-                value: '${tr(best.label)} · ${best.actual.toStringAsFixed(1)}',
-              ),
-              _MiniStat(label: tr('نمو سنوي'), value: '+18.6%'),
-              _MiniStat(label: tr('متوسط سعر الوحدة'), value: isEnglish ? 'EGP 4.1M' : '4.1 مليون ج.م'),
-            ],
-          ),
+          // On phone width the floating "+ New unit" button sits over this
+          // corner of the card, so English stacks the three stats down the
+          // start edge where nothing covers them. Arabic keeps the row.
+          if (isEnglish)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                _MiniStat(
+                  stacked: true,
+                  label: tr('أفضل شهر'),
+                  value: '${tr(best.label)} · ${best.actual.toStringAsFixed(1)}',
+                ),
+                const SizedBox(height: 8),
+                _MiniStat(stacked: true, label: tr('نمو سنوي'), value: '+18.6%'),
+                const SizedBox(height: 8),
+                _MiniStat(stacked: true, label: tr('متوسط سعر الوحدة'), value: 'EGP 4.1M'),
+              ],
+            )
+          else
+            Row(
+              children: <Widget>[
+                _MiniStat(
+                  label: tr('أفضل شهر'),
+                  value: '${tr(best.label)} · ${best.actual.toStringAsFixed(1)}',
+                ),
+                _MiniStat(label: tr('نمو سنوي'), value: '+18.6%'),
+                _MiniStat(label: tr('متوسط سعر الوحدة'), value: '4.1 مليون ج.م'),
+              ],
+            ),
         ],
       ),
     );
@@ -294,23 +313,24 @@ class _Legend extends StatelessWidget {
 }
 
 class _MiniStat extends StatelessWidget {
-  const _MiniStat({required this.label, required this.value});
+  const _MiniStat({required this.label, required this.value, this.stacked = false});
 
   final String label;
   final String value;
+  final bool stacked;
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(label, style: AppText.bodySm),
-          const SizedBox(height: 2),
-          Text(value, style: AppText.titleMd.copyWith(fontSize: 13.5)),
-        ],
-      ),
+    final Widget body = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(label, style: AppText.bodySm),
+        const SizedBox(height: 2),
+        Text(value, style: AppText.titleMd.copyWith(fontSize: 13.5)),
+      ],
     );
+    if (stacked) return body;
+    return Expanded(child: body);
   }
 }
 
