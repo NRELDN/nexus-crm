@@ -70,13 +70,17 @@ class _NexusCrmAppState extends State<NexusCrmApp> {
       Uri.base.path.endsWith('/users');
   bool _light = false;
   AppLang _lang = AppLang.ar;
-  bool _apiMode = Uri.base.queryParameters['login'] == '1';
+  // The remote build never uses the local PIN login: the server's email and
+  // password screen is the only way in.
+  bool _apiMode = _remoteOnly || Uri.base.queryParameters['login'] == '1';
   bool _booting = true;
 
   @override
   void initState() {
     super.initState();
-    _user = _userStore.byId(_userStore.sessionUserId());
+    // The remote build ignores any local session left behind by the demo
+    // build on this origin, so it always starts at the server login.
+    _user = _remoteOnly ? null : _userStore.byId(_userStore.sessionUserId());
     // A session that belongs to a deactivated account is not restored.
     if (_user != null && !_user!.active) {
       _userStore.clearSession();
@@ -242,6 +246,9 @@ class _NexusCrmAppState extends State<NexusCrmApp> {
             resizeToAvoidBottomInset: true,
             body: Stack(
             children: <Widget>[
+              // In the remote build the server login is the only way in until a
+              // user is signed in; after that the app itself is shown. The PIN
+              // page below is never reachable there.
               if (_apiMode || (_remoteOnly && _user == null))
                 LoginPage(api: _api, onSignedIn: _onSignedIn)
               else if (_user == null)
