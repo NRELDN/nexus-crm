@@ -199,6 +199,9 @@ class _RevenueCard extends StatelessWidget {
     final double total = points.fold<double>(0, (double sum, RevenuePoint p) => sum + p.actual);
     final double target = points.fold<double>(0, (double sum, RevenuePoint p) => sum + p.target);
     final RevenuePoint best = points.reduce((RevenuePoint a, RevenuePoint b) => a.actual >= b.actual ? a : b);
+    // In Arabic the leading '+' of a signed number gets reordered to the end
+    // by bidi ("18.6%+"), so the Arabic form carries an explicit LTR run.
+    final String growth = isEnglish ? '+18.6%' : '\u202A+18.6%\u202C';
 
     return GlassSurface(
       padding: EdgeInsets.all(Gap.lg - 4),
@@ -263,7 +266,7 @@ class _RevenueCard extends StatelessWidget {
                   value: '${tr(best.label)} · ${best.actual.toStringAsFixed(1)}',
                 ),
                 const SizedBox(height: 8),
-                _MiniStat(stacked: true, label: tr('نمو سنوي'), value: '+18.6%'),
+                _MiniStat(stacked: true, label: tr('نمو سنوي'), value: growth),
                 const SizedBox(height: 8),
                 _MiniStat(stacked: true, label: tr('متوسط سعر الوحدة'), value: 'EGP 4.1M'),
               ],
@@ -275,7 +278,7 @@ class _RevenueCard extends StatelessWidget {
                   label: tr('أفضل شهر'),
                   value: '${tr(best.label)} · ${best.actual.toStringAsFixed(1)}',
                 ),
-                _MiniStat(label: tr('نمو سنوي'), value: '+18.6%'),
+                _MiniStat(label: tr('نمو سنوي'), value: growth),
                 _MiniStat(label: tr('متوسط سعر الوحدة'), value: '4.1 مليون ج.م'),
               ],
             ),

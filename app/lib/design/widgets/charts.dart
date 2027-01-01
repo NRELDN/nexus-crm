@@ -267,30 +267,48 @@ class _RevenuePainter extends CustomPainter {
       );
     }
 
-    // English month labels are placed by measurement: walk the bars and take
-    // a label only when it clears the previous one, then make sure the
-    // highlighted (latest) bar keeps its label by dropping a neighbour.
-    final Set<int> enLabels = <int>{};
-    if (en && points.isNotEmpty) {
+    // Month labels are placed by measurement in both languages: walk the bars
+    // in reading order and take a label only when it clears the previous one,
+    // then make sure the highlighted (latest) bar keeps its label by dropping
+    // whichever neighbours would run into it.
+    final Set<int> labelIdx = <int>{};
+    if (points.isNotEmpty) {
       final List<double> xs = <double>[];
       final List<double> ws = <double>[];
       for (int i = 0; i < points.length; i++) {
-        xs.add(plotX0 + slot * (i + 0.5));
+        xs.add(en ? (plotX0 + slot * (i + 0.5)) : (plotX1 - slot * (i + 0.5)));
         ws.add(_measure(tr(points[i].label), AppText.bodySm));
       }
-      double cursor = double.negativeInfinity;
-      for (int i = 0; i < points.length; i++) {
-        final double left = xs[i] - ws[i] / 2;
-        if (left >= cursor) {
-          enLabels.add(i);
-          cursor = left + ws[i] + 10;
+      if (en) {
+        double cursor = double.negativeInfinity;
+        for (int i = 0; i < points.length; i++) {
+          final double left = xs[i] - ws[i] / 2;
+          if (left >= cursor) {
+            labelIdx.add(i);
+            cursor = left + ws[i] + 8;
+          }
+        }
+      } else {
+        // Arabic reads right-to-left, so the labels march leftwards.
+        double cursor = double.infinity;
+        for (int i = 0; i < points.length; i++) {
+          final double right = xs[i] + ws[i] / 2;
+          if (right <= cursor) {
+            labelIdx.add(i);
+            cursor = right - ws[i] - 8;
+          }
         }
       }
       final int lastIdx = points.length - 1;
-      if (!enLabels.contains(lastIdx)) {
-        final int? prev = enLabels.isEmpty ? null : enLabels.reduce((int a, int b) => a > b ? a : b);
-        if (prev != null) enLabels.remove(prev);
-        enLabels.add(lastIdx);
+      if (!labelIdx.contains(lastIdx)) {
+        final double lastLeft = xs[lastIdx] - ws[lastIdx] / 2;
+        final double lastRight = lastLeft + ws[lastIdx];
+        labelIdx.removeWhere((int i) {
+          final double left = xs[i] - ws[i] / 2;
+          final double right = left + ws[i];
+          return right + 8 > lastLeft && left < lastRight + 8;
+        });
+        labelIdx.add(lastIdx);
       }
     }
 
@@ -324,14 +342,10 @@ class _RevenuePainter extends CustomPainter {
       // Month labels. Arabic keeps its every-other-bar rhythm; English labels
       // are measured and any that would touch the previous one are skipped, so
       // the axis stays readable at phone width.
-      final String monthLabel = tr(p.label);
-      if (en) {
-        if (enLabels.contains(i)) {
-          final double w = _measure(monthLabel, AppText.bodySm);
-          _text(canvas, monthLabel, Offset(cx - w / 2, size.height - _bottomPad + 6), AppText.bodySm);
-        }
-      } else if (i % 2 == 0 || last) {
-        _text(canvas, monthLabel, Offset(cx - 12, size.height - _bottomPad + 6), AppText.bodySm);
+      if (labelIdx.contains(i)) {
+        final String monthLabel = tr(p.label);
+        final double w = _measure(monthLabel, AppText.bodySm);
+        _text(canvas, monthLabel, Offset(cx - w / 2, size.height - _bottomPad + 6), AppText.bodySm);
       }
     }
 
