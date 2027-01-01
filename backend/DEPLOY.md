@@ -182,5 +182,10 @@ PATCH /v1/crm/notifications/{id}       (تحديد كمقروء)
   اللي بيعمله بيتسجل عليه تلقائيًا.
 - `agent` ميقدرش يعمل مهمة لحد تاني (403).
 - البورد (`deals` و `units`) لسه مشروع الشركة كلها ومتاح لكل المستخدمين.
-- الدور `manager` اتضاف للـ ENUM في `crm_users.role`؛ الترقية بتحصل لوحدها
+- الدور `manager` بيتسند عادي: `POST /v1/crm/users` أو `PATCH /v1/crm/users/{id}`
+  بحقل `role` = `admin` أو `manager` أو `agent` (أو من شاشة المستخدمين: اكتب
+  `manager` في خانة الدور). أي قيمة تانية بترجع 422 `invalid_role` بدل ما تتحول
+  بصمت لـ agent.
+- مينفعش تنزّل آخر أدمن نشط لدور أقل (422 `last_admin`)، ومينفعش توقف حسابك.
+- الـ ENUM في `crm_users.role` بقى `admin/manager/agent`؛ الترقية بتحصل لوحدها
   (`schema_version` بقى 4).

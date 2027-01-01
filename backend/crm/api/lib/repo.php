@@ -10,6 +10,19 @@ function iso(?string $dt): ?string
     return $ts === false ? null : date('c', $ts);
 }
 
+/** Reads a role from the body: admin, manager or agent. Anything else is a 422. */
+function body_role(array $body, string $default): string
+{
+    $role = strtolower(str_field($body, 'role', 10));
+    if ($role === '') {
+        return $default;
+    }
+    if (!in_array($role, ['admin', 'manager', 'agent'], true)) {
+        fail(422, 'invalid_role', 'الدور لازم يكون admin أو manager أو agent');
+    }
+    return $role;
+}
+
 /** Admin and manager see the whole company; an agent sees only their own work. */
 function is_privileged(array $user): bool
 {
@@ -629,7 +642,7 @@ function add_user(array $user): void
     $username = strtolower(str_field($body, 'username', 60));
     $phone = str_field($body, 'phone', 32);
     $pin = str_field($body, 'pin', 12);
-    $role = str_field($body, 'role', 10) === 'admin' ? 'admin' : 'agent';
+    $role = body_role($body, 'agent');
     if ($name === '' || $email === '') {
         fail(422, 'invalid_field', 'الاسم والإيميل مطلوبين');
     }
@@ -681,9 +694,19 @@ function update_user(array $user, int $id): void
         $params[] = $email;
     }
     if (array_key_exists('role', $body)) {
-        $role = str_field($body, 'role', 10) === 'admin' ? 'admin' : 'agent';
+        $role = body_role($body, 'agent');
         if ($id === (int) $user['id'] && $role !== 'admin') {
             fail(422, 'last_admin', 'مينفعش تشيل صلاحية نفسك');
+        }
+        // Never leave the company without an active admin.
+        if ((string) ($target['role'] ?? '') === 'admin' && $role !== 'admin') {
+            $others = q_one(
+                "SELECT COUNT(*) AS n FROM crm_users WHERE role = 'admin' AND active = 1 AND id <> ?",
+                [$id]
+            );
+            if ((int) ($others['n'] ?? 0) === 0) {
+                fail(422, 'last_admin', 'لازم يفضل أدمن واحد على الأقل');
+            }
         }
         $sets[] = 'role = ?';
         $params[] = $role;
