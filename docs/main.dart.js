@@ -94444,9 +94444,11 @@ if(r==null)r=""
 q=A.i6(s.h(a,"actual"))
 if(q==null)q=null
 if(q==null)q=0
+if(q>=1e5)q/=1e6
 s=A.i6(s.h(a,"target"))
 if(s==null)s=null
-return new A.da(r,q,s==null?0:s)},
+if(s==null)s=0
+return new A.da(r,q,s>=1e5?s/1e6:s)},
 $S:577}
 A.alR.prototype={
 $1(a){var s,r,q
@@ -96137,7 +96139,7 @@ K(a){var s,r,q,p,o=null,n="PlexArabic",m=this.c,l=B.c.jq(m,0,new A.aBM()),k=B.c.
 e=A.bj(A.b([g,B.aW,new A.b1(new A.Z(0,0,0,5),A.X(e,o,o,o,A.Y(o,o,$.au(),o,o,o,o,o,n,o,o,11.5,o,o,B.l,o,1.5,!0,o,o,o,o,o,o,o,o),o,o),o),B.f1,new A.k7(B.e.a3(l/k*100,0)+"% "+A.t("\u0645\u0646 \u0627\u0644\u0645\u0633\u062a\u0647\u062f\u0641"),$.fD(),B.fM,!1,o)],i),B.c0,B.y,B.n)
 g=A.t("\u0623\u0641\u0636\u0644 \u0634\u0647\u0631")
 s=A.t(j.a)
-r=B.e.a3(j.b,2)
+r=B.e.a3(j.b,1)
 q=A.t("\u0646\u0645\u0648 \u0633\u0646\u0648\u064a")
 p=A.t("\u0645\u062a\u0648\u0633\u0637 \u0633\u0639\u0631 \u0627\u0644\u0648\u062d\u062f\u0629")
 f=f.a===B.p?"EGP 4.1M":"4.1 \u0645\u0644\u064a\u0648\u0646 \u062c.\u0645"
@@ -96152,7 +96154,7 @@ A.aBO.prototype={
 $2(a,b){return a.b>=b.b?a:b},
 $S:619}
 A.aBP.prototype={
-$1(a){return B.e.a3(a,2)},
+$1(a){return B.e.a3(a,1)},
 $S:51}
 A.Gh.prototype={
 K(a){var s=this,r=null,q=s.e,p=q?B.G:s.c,o=A.dY(2)
