@@ -148,7 +148,8 @@ class RemoteCrmRepository implements CrmRepository {
     'reservation': 'c',
     'reservations': 'c',
     'عميل': 'w',
-    'lead': 'w',
+    'client': 'w',
+    'won': 'w',
     'تم البيع': 'w',
     'sold': 'w',
   };

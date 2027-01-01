@@ -296,7 +296,7 @@ class _UsersPageState extends State<UsersPage> {
                                           Text(
                                             isEnglish
                                                 ? '@${u.username} · ${u.roleLabel(en: true)} · ${leadsFor(u.id).length} ${leadsFor(u.id).length == 1 ? 'lead' : 'leads'}'
-                                                : '@${u.username} · ${u.roleLabel()} · ${leadsFor(u.id).length} عميل',
+                                                : '@${u.username} · ${u.roleLabel()} · ${leadsFor(u.id).length} ${leadsFor(u.id).length == 1 ? 'عميل' : 'عملاء'}',
                                             style: AppText.label.copyWith(color: AppColors.textMuted, fontSize: 10.5),
                                           ),
                                           Text(
@@ -306,7 +306,7 @@ class _UsersPageState extends State<UsersPage> {
                                                     : 'آخر دخول: ${u.lastLoginAt == null ? 'لسه ما دخلش' : Ar.ago(u.lastLoginAt!)}')
                                                 : (isEnglish
                                                     ? 'Suspended · ${leadsFor(u.id).length} ${leadsFor(u.id).length == 1 ? 'lead needs' : 'leads need'} reassigning'
-                                                    : 'موقوف · ${leadsFor(u.id).length} ليد محتاج إعادة توزيع'),
+                                                    : 'موقوف · ${leadsFor(u.id).length} ${leadsFor(u.id).length == 1 ? 'عميل محتاج' : 'عملاء محتاجين'} إعادة توزيع'),
                                             style: AppText.label.copyWith(
                                               color: u.active ? AppColors.textMuted : AppColors.rose,
                                               fontSize: 10,

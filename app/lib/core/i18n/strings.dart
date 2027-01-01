@@ -89,7 +89,7 @@ const Map<String, String> enStrings = <String, String>{
   'من المستهدف': 'of target',
   'آخر تحديث': 'Updated',
   'تم تصدير': 'Exported',
-  'عميل': 'Lead',
+  'عميل': 'Client',
   'اتحذفت': 'Deleted',
   'اتصل النهاردة وحدد احتياج الوحدة والميزانية قبل أي عرض': 'Call today and pin down the unit need and budget before any showing',
   'أكد ميعاد المعاينة وابعت ملف الوحدة والخريطة قبل الزيارة': 'Confirm the viewing and send the unit file and map before the visit',
