@@ -65,13 +65,14 @@ class Briefing {
 class InsightEngine {
   const InsightEngine._();
 
-  static Map<String, String> _stageAction = <String, String>{
-    'q': tr('اتصل النهاردة وحدد احتياج الوحدة والميزانية قبل أي عرض'),
-    'p': tr('أكد ميعاد المعاينة وابعت ملف الوحدة والخريطة قبل الزيارة'),
-    'n': tr('ابعت عرض مكتوب بالسعر وخطة السداد وأقفل نقطة الخصم'),
-    'c': tr('تابع توقيع العقد واستلام المقدم قبل نهاية الأسبوع'),
-    'w': tr('اطلب ترشيح من العميل بعد التسليم وسجّل نشاط المتابعة'),
-  };
+  static String _actionForStage(String stageId) => switch (stageId) {
+        'q' => tr('اتصل النهاردة وحدد احتياج الوحدة والميزانية قبل أي عرض'),
+        'p' => tr('أكد ميعاد المعاينة وابعت ملف الوحدة والخريطة قبل الزيارة'),
+        'n' => tr('ابعت عرض مكتوب بالسعر وخطة السداد وأقفل نقطة الخصم'),
+        'c' => tr('تابع توقيع العقد واستلام المقدم قبل نهاية الأسبوع'),
+        'w' => tr('اطلب ترشيح من العميل بعد التسليم وسجّل نشاط المتابعة'),
+        _ => tr('راجع الوحدة وحدد الخطوة الجاية'),
+      };
 
   static Map<String, DealInsight> deals(CrmSnapshot snapshot, {DateTime? now}) {
     final DateTime today = now ?? DateTime.now();
@@ -130,7 +131,7 @@ class InsightEngine {
         health: health,
         healthLabel: label,
         predictedClose: predicted,
-        nextAction: _stageAction[deal.stageId] ?? tr('راجع الوحدة وحدد الخطوة الجاية'),
+        nextAction: _actionForStage(deal.stageId),
         flags: flags,
       );
     }
@@ -150,9 +151,9 @@ class InsightEngine {
           ? (isEnglish
               ? 'No contact for $days ${days == 1 ? 'day' : 'days'} - start with a short call'
               : 'مفيش تواصل من ${Ar.count(days, one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يوم')}، ابدأ بمكالمة قصيرة')
-          : c.stage == tr('استفسار')
+          : c.stage == 'استفسار'
               ? tr('ابعت له ٣ وحدات مناسبة وسعر كل واحدة')
-              : c.stage == tr('حجز')
+              : c.stage == 'حجز'
                   ? tr('تابع أوراق الحجز والتمويل')
                   : tr('أكد المعاينة وابعت ملخص الوحدة');
 
@@ -176,7 +177,7 @@ class InsightEngine {
     if (risky.isNotEmpty) {
       attention += risky.length;
       lines.add(isEnglish
-          ? '${risky.length} ${risky.length == 1 ? 'unit' : 'units'} at risk - top one ${risky.first.title} at ${_money(risky.first.value)}'
+          ? '${risky.length} ${risky.length == 1 ? 'unit' : 'units'} at risk - top one \u2067${risky.first.title}\u2069 at ${_money(risky.first.value)}'
           : '${Ar.count(risky.length, one: 'وحدة واحدة في خطر', two: 'وحدتين في خطر', few: 'وحدات في خطر', many: 'وحدة في خطر')} — أهمها ${risky.first.title} بـ ${_money(risky.first.value)}');
     }
 
@@ -188,10 +189,10 @@ class InsightEngine {
       final int days = closing.first.expectedClose.difference(today).inDays;
       lines.add(days <= 0
           ? (isEnglish
-              ? '${closing.first.title} was due to close - review it today'
+              ? '\u2067${closing.first.title}\u2069 was due to close - review it today'
               : '${closing.first.title} كان المفروض تقفل — راجعها النهاردة')
           : (isEnglish
-              ? '${closing.first.title} closes in $days ${days == 1 ? 'day' : 'days'} at ${_money(closing.first.value)}'
+              ? '\u2067${closing.first.title}\u2069 closes in $days ${days == 1 ? 'day' : 'days'} at ${_money(closing.first.value)}'
               : '${closing.first.title} بيفتح خلال ${Ar.count(days, one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يوم')} بـ ${_money(closing.first.value)}'));
     }
 
@@ -199,7 +200,7 @@ class InsightEngine {
     if (overdue.isNotEmpty) {
       attention += overdue.length;
       lines.add(isEnglish
-          ? '${overdue.length} overdue ${overdue.length == 1 ? 'task' : 'tasks'} - first is "${overdue.first.title}"'
+          ? '${overdue.length} overdue ${overdue.length == 1 ? 'task' : 'tasks'} - first is "\u2067${overdue.first.title}\u2069"'
           : '${Ar.count(overdue.length, one: 'مهمة واحدة متأخرة', two: 'مهمتين متأخرتين', few: 'مهام متأخرة', many: 'مهمة متأخرة')} — أولها "${overdue.first.title}"');
     }
 
@@ -209,7 +210,7 @@ class InsightEngine {
     if (cold.isNotEmpty) {
       attention += cold.length;
       lines.add(isEnglish
-          ? '${cold.length} cold ${cold.length == 1 ? 'lead needs' : 'leads need'} a call, starting with ${cold.first.name}'
+          ? '${cold.length} cold ${cold.length == 1 ? 'lead needs' : 'leads need'} a call, starting with \u2067${cold.first.name}\u2069'
           : '${Ar.count(cold.length, one: 'عميل واحد بارد', two: 'عميلين باردين', few: 'عملاء باردين', many: 'عميل بارد')} محتاج مكالمة، منهم ${cold.first.name}');
     }
 
@@ -240,13 +241,14 @@ class InsightEngine {
       if (value >= 1000) return 'EGP ${(value / 1000).round()}K';
       return 'EGP ${value.round()}';
     }
-    if (value >= 1000000) return '${(value / 1000000).toStringAsFixed(1)} مليون';
-    if (value >= 1000) return '${(value / 1000).round()} ألف';
-    return value.round().toString();
+    if (value >= 1000000) return '${(value / 1000000).toStringAsFixed(1)} مليون ج.م';
+    if (value >= 1000) return '${(value / 1000).round()} ألف ج.م';
+    return '${value.round()} ج.م';
   }
 }
 
-/// Turns an Arabic phrase into real filters. "وحدات فوق 5 مليون في الشيخ زايد"
+/// Turns an Arabic or English query into real filters.
+/// "وحدات فوق 5 مليون في الشيخ زايد" or "units above 5M in Sheikh Zayed"
 /// becomes minValue 5000000 + city الشيخ زايد. Unknown words fall back to text.
 class QueryFilter {
   const QueryFilter({this.text = '', this.minValue, this.maxValue, this.city, this.stage});
@@ -265,8 +267,8 @@ class QueryFilter {
     if (city != null && !deal.company.contains(city!) && !deal.title.contains(city!)) return false;
     if (this.stage != null && stage != null && !stage.name.contains(this.stage!)) return false;
     if (text.isEmpty) return true;
-    final String haystack = '${deal.title} ${deal.company} ${deal.contactName} ${deal.owner} ${deal.note}';
-    return haystack.contains(text);
+    final String haystack = '${deal.title} ${deal.company} ${deal.contactName} ${deal.owner} ${deal.note}'.toLowerCase();
+    return haystack.contains(text.toLowerCase());
   }
 
   bool matchesContact(Contact contact) {
@@ -276,65 +278,118 @@ class QueryFilter {
     if (stage != null && !contact.stage.contains(stage!)) return false;
     if (text.isEmpty) return true;
     final String haystack =
-        '${contact.name} ${contact.company} ${contact.city} ${contact.role} ${contact.tags.join(' ')}';
-    return haystack.contains(text);
+        '${contact.name} ${contact.company} ${contact.city} ${contact.role} ${contact.tags.join(' ')}'.toLowerCase();
+    return haystack.contains(text.toLowerCase());
   }
 }
 
 abstract final class ArabicQuery {
-  static List<String> _cities = <String>[
-    tr('القاهرة الجديدة'), tr('التجمع الخامس'), tr('الشيخ زايد'), tr('المعادي'), tr('مدينة نصر'),
-    tr('السادس من أكتوبر'), tr('وسط البلد'), tr('الجيزة'), tr('العاصمة الإدارية'),
-  ];
+  static const Map<String, String> _cityAliases = <String, String>{
+    'القاهرة الجديدة': 'القاهرة الجديدة',
+    'new cairo': 'القاهرة الجديدة',
+    'التجمع الخامس': 'التجمع الخامس',
+    'fifth settlement': 'التجمع الخامس',
+    '5th settlement': 'التجمع الخامس',
+    'الشيخ زايد': 'الشيخ زايد',
+    'sheikh zayed': 'الشيخ زايد',
+    'zayed': 'الشيخ زايد',
+    'المعادي': 'المعادي',
+    'maadi': 'المعادي',
+    'مدينة نصر': 'مدينة نصر',
+    'nasr city': 'مدينة نصر',
+    'السادس من أكتوبر': 'السادس من أكتوبر',
+    '6th of october': 'السادس من أكتوبر',
+    '6 october': 'السادس من أكتوبر',
+    'وسط البلد': 'وسط البلد',
+    'downtown': 'وسط البلد',
+    'الجيزة': 'الجيزة',
+    'giza': 'الجيزة',
+    'العاصمة الإدارية': 'العاصمة الإدارية',
+    'new administrative capital': 'العاصمة الإدارية',
+    'administrative capital': 'العاصمة الإدارية',
+    'new capital': 'العاصمة الإدارية',
+  };
 
-  static List<String> _stages = <String>[tr('استفسار'), tr('معاينة'), tr('تفاوض'), tr('حجوزات'), tr('حجز'), tr('تم البيع')];
+  static const Map<String, String> _stageAliases = <String, String>{
+    'استفسار': 'استفسار',
+    'enquiry': 'استفسار',
+    'inquiry': 'استفسار',
+    'معاينة': 'معاينة',
+    'viewing': 'معاينة',
+    'تفاوض': 'تفاوض',
+    'negotiation': 'تفاوض',
+    'حجوزات': 'حجز',
+    'حجز': 'حجز',
+    'reservations': 'حجز',
+    'reservation': 'حجز',
+    'تم البيع': 'تم البيع',
+    'sold': 'تم البيع',
+  };
 
   static QueryFilter parse(String raw) {
     String text = raw.trim();
-    if (text.isEmpty) return QueryFilter();
+    if (text.isEmpty) return const QueryFilter();
 
     double? minValue;
     double? maxValue;
     String? city;
     String? stage;
 
-    for (final String c in _cities) {
-      if (text.contains(c)) {
-        city = c;
-        text = text.replaceAll(c, ' ');
-        break;
-      }
-    }
-    for (final String s in _stages) {
-      if (text.contains(s)) {
-        stage = s == tr('حجوزات') ? tr('حجز') : s;
-        text = text.replaceAll(s, ' ');
+    final String lower = text.toLowerCase();
+    for (final MapEntry<String, String> entry in _cityAliases.entries) {
+      final int idx = lower.indexOf(entry.key);
+      if (idx != -1) {
+        city = entry.value;
+        text = text.replaceRange(idx, idx + entry.key.length, ' ');
         break;
       }
     }
 
-    final RegExp above = RegExp(r'(?:فوق|أكتر من|اكتر من|أكبر من|اكبر من)\s*([\d.,]+)\s*(مليون|ألف|الف|k|m)?');
-    final RegExp below = RegExp(r'(?:تحت|أقل من|اقل من|أرخص من|ارخص من)\s*([\d.,]+)\s*(مليون|ألف|الف|k|m)?');
+    final String lowerAfterCity = text.toLowerCase();
+    for (final MapEntry<String, String> entry in _stageAliases.entries) {
+      final int idx = lowerAfterCity.indexOf(entry.key);
+      if (idx != -1) {
+        stage = entry.value;
+        text = text.replaceRange(idx, idx + entry.key.length, ' ');
+        break;
+      }
+    }
+
+    final RegExp above = RegExp(
+      r'(?:فوق|أكتر من|اكتر من|أكبر من|اكبر من|above|over|more than|greater than|>)\s*([\d.,]+)\s*(مليون|ألف|الف|millions?|thousands?|k|m)?',
+      caseSensitive: false,
+    );
+    final RegExp below = RegExp(
+      r'(?:تحت|أقل من|اقل من|أرخص من|ارخص من|under|below|less than|<)\s*([\d.,]+)\s*(مليون|ألف|الف|millions?|thousands?|k|m)?',
+      caseSensitive: false,
+    );
 
     double? amount(RegExpMatch? m) {
       if (m == null) return null;
       final double? base = double.tryParse(m.group(1)!.replaceAll(',', ''));
       if (base == null) return null;
       final String unit = (m.group(2) ?? '').toLowerCase();
-      if (unit == tr('مليون') || unit == 'm') return base * 1000000;
-      if (unit == tr('ألف') || unit == tr('الف') || unit == 'k') return base * 1000;
+      if (unit == 'مليون' || unit.startsWith('m')) return base * 1000000;
+      if (unit == 'ألف' || unit == 'الف' || unit.startsWith('thousand') || unit == 'k') return base * 1000;
       return base;
     }
 
-    final RegExpMatch? aboveMatch = above.firstMatch(raw);
-    final RegExpMatch? belowMatch = below.firstMatch(raw);
+    final RegExpMatch? aboveMatch = above.firstMatch(text);
+    final RegExpMatch? belowMatch = below.firstMatch(text);
     minValue = amount(aboveMatch);
     maxValue = amount(belowMatch);
-    if (aboveMatch != null) text = text.replaceAll(aboveMatch.group(0)!, ' ');
-    if (belowMatch != null) text = text.replaceAll(belowMatch.group(0)!, ' ');
+    if (aboveMatch != null) text = text.replaceFirst(aboveMatch.group(0)!, ' ');
+    if (belowMatch != null) text = text.replaceFirst(belowMatch.group(0)!, ' ');
 
     text = text
-        .replaceAll(RegExp(r'(وحدات|شقق|عقارات|صفقات|عملاء|مشترين|في|عن|اللي|التي)\s*'), ' ')
+        .replaceAll(RegExp(r'(?:وحدات|شقق|عقارات|صفقات|عملاء|مشترين|في|عن|اللي|التي)\s*'), ' ')
+        .replaceAll(
+          RegExp(
+            r'\b(?:units?|flats?|apartments?|properties|property|deals?|leads?|clients?|buyers?|in|at|for|with|the)\b',
+            caseSensitive: false,
+          ),
+          ' ',
+        )
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
 

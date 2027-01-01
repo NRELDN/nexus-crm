@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../core/i18n/lang.dart';
+
 /// Holds the tokens for one signed-in session. Web keeps the refresh token in
 /// an HttpOnly cookie set by the PHP API and the access token here in memory;
 /// mobile keeps both in the platform keystore. Both satisfy this.
@@ -108,7 +110,7 @@ class ApiClient {
         ..body = body == null ? '' : jsonEncode(body);
       response = await http.Response.fromStream(await _client.send(request).timeout(timeout));
     } on TimeoutException {
-      throw ApiException(0, 'timeout', 'انتهت مهلة الاتصال بالسيرفر');
+      throw ApiException(0, 'timeout', tr('انتهت مهلة الاتصال بالسيرفر'));
     } on http.ClientException catch (error) {
       throw ApiException(0, 'network', error.message);
     }
@@ -128,7 +130,7 @@ class ApiClient {
       throw ApiException(
         response.statusCode,
         decoded['code'] as String? ?? 'error',
-        decoded['message'] as String? ?? 'حصل خطأ غير متوقع',
+        decoded['message'] as String? ?? tr('حصل خطأ غير متوقع'),
       );
     }
     return decoded;

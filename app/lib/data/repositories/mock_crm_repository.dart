@@ -4,7 +4,6 @@ import '../models/crm_snapshot.dart';
 import '../models/deal.dart';
 import '../models/task_item.dart';
 import 'crm_repository.dart';
-import '../../core/i18n/lang.dart';
 
 /// In-memory demo data. Shaped exactly like the PHP payloads, so the demo and
 /// the real build render through the same code path.
@@ -652,35 +651,35 @@ class MockCrmRepository implements CrmRepository {
     return CrmSnapshot(
       kpis: <Kpi>[
         Kpi(
-          label: tr('قيمة الوحدات'),
+          label: 'قيمة الوحدات',
           value: pipelineValue,
           format: KpiFormat.money,
           delta: 12.4,
-          caption: tr('مقارنة بالشهر الماضي'),
+          caption: 'مقارنة بالشهر الماضي',
           spark: <double>[3.1, 3.6, 3.4, 4.2, 4.0, 4.9, 5.2, 5.6, 5.4, 6.1, 6.4, 6.5],
         ),
         Kpi(
-          label: tr('وحدات مفتوحة'),
+          label: 'وحدات مفتوحة',
           value: open.length.toDouble(),
           format: KpiFormat.count,
           delta: 8.1,
-          caption: tr('3 منها في التفاوض'),
+          caption: '3 منها في التفاوض',
           spark: <double>[4, 5, 5, 6, 7, 6, 7, 8, 7, 8, 9, 9],
         ),
         Kpi(
-          label: tr('نسبة الإغلاق'),
+          label: 'نسبة الإغلاق',
           value: 34.5,
           format: KpiFormat.percent,
           delta: 2.6,
-          caption: tr('آخر 90 يوم'),
+          caption: 'آخر 90 يوم',
           spark: <double>[26, 28, 27, 30, 29, 31, 33, 32, 34, 33, 34, 34.5],
         ),
         Kpi(
-          label: tr('معاينات ومهام'),
+          label: 'معاينات ومهام',
           value: dueTasks.toDouble(),
           format: KpiFormat.count,
           delta: -3.2,
-          caption: tr('واحدة متأخرة'),
+          caption: 'واحدة متأخرة',
           spark: <double>[6, 7, 5, 8, 7, 6, 5, 7, 8, 7, 6, 7],
         ),
       ],
