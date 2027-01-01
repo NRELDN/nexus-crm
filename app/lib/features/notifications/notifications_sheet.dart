@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/formatting/ar.dart';
 import '../../core/i18n/lang.dart';
-import '../../core/i18n/strings.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
@@ -75,6 +74,24 @@ class _NotificationsBodyState extends State<_NotificationsBody> {
       _store.markAllRead(widget.user!.id);
     }
     if (mounted) setState(() => _rows = _load());
+  }
+
+  String _title(AppNotification n) => tr(n.title);
+
+  String _body(AppNotification n) {
+    if (!isEnglish) return n.body;
+    final RegExpMatch? taskAssign = RegExp(r'^(.+?)\s+أسندلك:\s+(.+)$').firstMatch(n.body);
+    if (taskAssign != null) {
+      return '\u2067${taskAssign.group(1)}\u2069 assigned you: \u2067${taskAssign.group(2)}\u2069';
+    }
+    final RegExpMatch? leadAssign = RegExp(r'^(.+?)\s+أسندلك\s+(.+?)\s+للمتابعة$').firstMatch(n.body);
+    if (leadAssign != null) {
+      return '\u2067${leadAssign.group(1)}\u2069 assigned \u2067${leadAssign.group(2)}\u2069 to you for follow-up';
+    }
+    if (n.kind == 'contact.assigned' && n.body.isNotEmpty) {
+      return 'Follow up with \u2067${n.body}\u2069';
+    }
+    return tr(n.body);
   }
 
   @override
@@ -162,9 +179,9 @@ class _NotificationsBodyState extends State<_NotificationsBody> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
-                                  Text(n.title, style: AppText.titleMd.copyWith(fontSize: 13)),
+                                  Text(_title(n), style: AppText.titleMd.copyWith(fontSize: 13)),
                                   const SizedBox(height: 2),
-                                  Text(n.body, style: AppText.bodySm),
+                                  MixedText(_body(n), style: AppText.bodySm),
                                   const SizedBox(height: 3),
                                   Text(Ar.ago(n.at),
                                       style: AppText.label.copyWith(

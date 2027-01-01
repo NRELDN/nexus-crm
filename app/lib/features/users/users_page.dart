@@ -20,8 +20,8 @@ import '../../core/i18n/lang.dart';
 /// Whatever the admin typed for a role, in the three values the app knows.
 String _role(String? raw) {
   final String value = (raw ?? '').trim().toLowerCase();
-  if (value == 'admin' || value == tr('أدمن')) return 'admin';
-  if (value == 'manager' || value == tr('مدير')) return 'manager';
+  if (value == 'admin' || value == 'أدمن') return 'admin';
+  if (value == 'manager' || value == 'مدير') return 'manager';
   return 'sales';
 }
 
@@ -295,7 +295,7 @@ class _UsersPageState extends State<UsersPage> {
                                           Text(u.name, style: AppText.titleMd.copyWith(fontSize: 13.5)),
                                           Text(
                                             isEnglish
-                                                ? '@${u.username} · ${u.roleLabel(en: true)} · ${leadsFor(u.id).length} leads'
+                                                ? '@${u.username} · ${u.roleLabel(en: true)} · ${leadsFor(u.id).length} ${leadsFor(u.id).length == 1 ? 'lead' : 'leads'}'
                                                 : '@${u.username} · ${u.roleLabel()} · ${leadsFor(u.id).length} عميل',
                                             style: AppText.label.copyWith(color: AppColors.textMuted, fontSize: 10.5),
                                           ),
@@ -305,7 +305,7 @@ class _UsersPageState extends State<UsersPage> {
                                                     ? 'Last sign-in: ${u.lastLoginAt == null ? 'never' : Ar.ago(u.lastLoginAt!)}'
                                                     : 'آخر دخول: ${u.lastLoginAt == null ? 'لسه ما دخلش' : Ar.ago(u.lastLoginAt!)}')
                                                 : (isEnglish
-                                                    ? 'Suspended · ${leadsFor(u.id).length} leads need reassigning'
+                                                    ? 'Suspended · ${leadsFor(u.id).length} ${leadsFor(u.id).length == 1 ? 'lead needs' : 'leads need'} reassigning'
                                                     : 'موقوف · ${leadsFor(u.id).length} ليد محتاج إعادة توزيع'),
                                             style: AppText.label.copyWith(
                                               color: u.active ? AppColors.textMuted : AppColors.rose,
@@ -398,12 +398,12 @@ class _RepRow extends StatelessWidget {
           const SizedBox(height: 4),
           Row(
             children: <Widget>[
-              _Stat(value: '${leads.length}', label: tr('ليد')),
-              _Stat(value: Ar.compact(value), label: tr('قيمة')),
-              _Stat(value: '${rate.round()}%', label: tr('إغلاق')),
+              _Stat(value: '${leads.length}', label: isEnglish ? 'Leads' : 'ليد'),
+              _Stat(value: Ar.compactMoney(value), label: isEnglish ? 'Value' : 'قيمة', flex: 2),
+              _Stat(value: '${rate.round()}%', label: isEnglish ? 'Closed' : 'إغلاق'),
               _Stat(
                 value: '$stale',
-                label: tr('مهمل'),
+                label: isEnglish ? 'Cold' : 'مهمل',
                 color: stale > 0 ? AppColors.rose : AppColors.mint,
               ),
             ],
@@ -415,21 +415,24 @@ class _RepRow extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label, this.color});
+  const _Stat({required this.value, required this.label, this.color, this.flex = 1});
 
   final String value;
   final String label;
   final Color? color;
+  final int flex;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 62,
+    return Expanded(
+      flex: flex,
       child: Column(
         children: <Widget>[
           // Body font, not mono: the mono face has no Arabic glyphs.
           Text(value,
               textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: AppText.bodySm.copyWith(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
@@ -469,7 +472,11 @@ class _PermissionsPanelState extends State<_PermissionsPanel> {
           children: <Widget>[
             Pressable(
               onTap: widget.onClose,
-              child: Icon(Icons.arrow_forward_rounded, size: 18, color: AppColors.textSoft),
+              child: Icon(
+                Icons.arrow_back_rounded,
+                size: 18,
+                color: AppColors.textSoft,
+              ),
             ),
             const SizedBox(width: Gap.sm),
             Expanded(

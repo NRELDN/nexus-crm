@@ -64,7 +64,7 @@ Future<void> addTaskFlow(BuildContext context, {String leadName = ''}) async {
     context,
     title: leadName.isEmpty
         ? tr('مهمة جديدة')
-        : (isEnglish ? 'Reminder to follow up $leadName' : 'تذكير لمتابعة $leadName'),
+        : (isEnglish ? 'Reminder to follow up \u2067$leadName\u2069' : 'تذكير لمتابعة $leadName'),
     fields: <QuickField>[
       QuickField(key: 'title', label: tr('المهمة')),
       QuickField(
@@ -77,7 +77,7 @@ Future<void> addTaskFlow(BuildContext context, {String leadName = ''}) async {
     initial: <String, String>{
       'title': leadName.isEmpty
           ? ''
-          : (isEnglish ? 'Follow up $leadName' : 'متابعة $leadName'),
+          : (isEnglish ? 'Follow up \u2067$leadName\u2069' : 'متابعة $leadName'),
       'date': '${now.year}-${now.month}-${now.day}',
       'time': '10:00',
       'priority': tr('متوسط'),
@@ -90,12 +90,11 @@ Future<void> addTaskFlow(BuildContext context, {String leadName = ''}) async {
 
   final DateTime due = _parseDue(values['date'] ?? '', values['time'] ?? '') ??
       DateTime(now.year, now.month, now.day, 10);
-  final String priorityText = (values['priority'] ?? '').trim();
+  final String priorityText = (values['priority'] ?? '').trim().toLowerCase();
   final TaskPriority priority = switch (priorityText) {
-    'عالي' => TaskPriority.high,
-    'High' => TaskPriority.high,
-    'منخفض' => TaskPriority.low,
-    'Low' => TaskPriority.low,
+    'عالي' || 'عالية' || 'high' => TaskPriority.high,
+    'منخفض' || 'منخفضة' || 'low' => TaskPriority.low,
+    'عاجل' || 'عاجلة' || 'critical' => TaskPriority.critical,
     _ => TaskPriority.normal,
   };
 
