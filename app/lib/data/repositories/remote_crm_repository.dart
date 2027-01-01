@@ -45,8 +45,8 @@ class RemoteCrmRepository implements CrmRepository {
         final Map<String, dynamic> row = e as Map<String, dynamic>;
         return RevenuePoint(
           label: row['label'] as String? ?? '',
-          actual: (row['actual'] as num?)?.toDouble() ?? 0,
-          target: (row['target'] as num?)?.toDouble() ?? 0,
+          actual: _toMillions((row['actual'] as num?)?.toDouble() ?? 0),
+          target: _toMillions((row['target'] as num?)?.toDouble() ?? 0),
         );
       }).toList(),
       stages: stageRows.map((dynamic e) {
@@ -118,6 +118,12 @@ class RemoteCrmRepository implements CrmRepository {
   Future<void> logNote({required String contactId, required String note}) async {
     await _api.post(Endpoints.contactNotes(contactId), body: <String, String>{'note': note});
   }
+
+  /// The server sends revenue in whole EGP; the demo seed and every screen
+  /// work in millions. Values that are plainly EGP are scaled down once here so
+  /// the chart and its headline never disagree.
+  static double _toMillions(double value) =>
+      value >= 100000 ? value / 1000000 : value;
 
   /// The API stores stages by short id; the UI speaks Arabic or English stage names.
   /// The UI speaks Arabic or English priority words; the API stores short keys.

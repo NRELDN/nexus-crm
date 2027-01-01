@@ -229,7 +229,9 @@ class _RevenueCard extends StatelessWidget {
             children: <Widget>[
               AnimatedCounter(
                 value: total,
-                format: (double v) => v.toStringAsFixed(2),
+                // Millions with one decimal - the same rule the chart axis
+                // uses, because the label beside it says millions.
+                format: (double v) => v.toStringAsFixed(1),
                 style: AppText.metricXl.copyWith(fontSize: 34),
               ),
               const SizedBox(width: 6),
@@ -250,7 +252,10 @@ class _RevenueCard extends StatelessWidget {
           const SizedBox(height: Gap.md),
           Row(
             children: <Widget>[
-              _MiniStat(label: tr('أفضل شهر'), value: '${tr(best.label)} · ${best.actual.toStringAsFixed(2)}'),
+              _MiniStat(
+                label: tr('أفضل شهر'),
+                value: '${tr(best.label)} · ${best.actual.toStringAsFixed(1)}',
+              ),
               _MiniStat(label: tr('نمو سنوي'), value: '+18.6%'),
               _MiniStat(label: tr('متوسط سعر الوحدة'), value: isEnglish ? 'EGP 4.1M' : '4.1 مليون ج.م'),
             ],

@@ -257,6 +257,8 @@ class _RevenuePainter extends CustomPainter {
       final double y = 6 + plotH * (i / 4);
       canvas.drawLine(Offset(plotX0, y), Offset(plotX1, y), grid);
       final double value = top * (1 - i / 4);
+      // The card states the chart is in millions and the data arrives in
+      // millions, so the axis prints the value directly.
       _text(
         canvas,
         value.toStringAsFixed(1),
