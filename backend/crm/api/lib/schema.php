@@ -8,7 +8,7 @@ declare(strict_types=1);
  *
  * Runs at most once per request and costs one indexed settings lookup.
  */
-const CRM_SCHEMA_VERSION = 4;
+const CRM_SCHEMA_VERSION = 5;
 
 function ensure_schema(): void
 {
@@ -37,6 +37,8 @@ function migrate(): void
         ['crm_contacts', 'next_follow_up', 'DATE NULL DEFAULT NULL'],
         ['crm_contacts', 'priority', "VARCHAR(16) NOT NULL DEFAULT 'normal'"],
         ['crm_tasks', 'owner_id', 'INT UNSIGNED NULL DEFAULT NULL'],
+        // v5: per-user permissions the admin assigns, JSON array of keys.
+        ['crm_users', 'permissions', 'TEXT NULL DEFAULT NULL'],
     ];
     foreach ($columns as $col) {
         [$table, $name, $definition] = $col;

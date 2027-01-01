@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/formatting/ar.dart';
 import '../../core/state/crm_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
@@ -134,8 +135,10 @@ class _TasksPageState extends State<TasksPage> {
                                 Text('إنجاز الأسبوع', style: AppText.titleMd),
                                 const SizedBox(height: 3),
                                 Text(
-                                  'خلصت $completed مهمة، وفاضل ${all.length - completed}. أغلب المعاينات بتبقى بعد الضهر.',
+                                  'خلصت ${Ar.count(completed, one: 'مهمة واحدة', two: 'مهمتين', few: 'مهام', many: 'مهمة')}، وفاضل ${all.length - completed}. أغلب المعاينات بتبقى بعد الضهر.',
                                   style: AppText.bodySm,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ],
                             ),
@@ -152,7 +155,9 @@ class _TasksPageState extends State<TasksPage> {
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
-                        children: _filters.map((String filter) {
+                        children: <Widget>[
+                          const SizedBox(width: Gap.xs),
+                          ..._filters.map((String filter) {
                           final bool active = filter == _filter;
                           return Padding(
                             padding: EdgeInsets.only(left: 6),
@@ -179,7 +184,9 @@ class _TasksPageState extends State<TasksPage> {
                               ),
                             ),
                           );
-                        }).toList(),
+                          }),
+                          const SizedBox(width: Gap.xs),
+                        ],
                       ),
                     ),
                   ),

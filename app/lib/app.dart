@@ -218,7 +218,9 @@ class _NexusCrmAppState extends State<NexusCrmApp> {
                   light: _light,
                   onToggleTheme: _toggleTheme,
                 ),
-              if (_showUsers)
+              // The team screen is for whoever may manage users; the QA URL
+              // (?users=1) obeys the same rule as the menu entry.
+              if (_showUsers && (_user?.can('users.manage') ?? false))
                 Positioned.fill(child: UsersPage(onClose: () => setState(() => _showUsers = false))),
               Positioned.fill(
                 child: IgnorePointer(

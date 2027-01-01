@@ -69,28 +69,51 @@ class _AppShellState extends State<AppShell> {
     if (mounted) setState(() {});
   }
 
-  static List<NavDestination> _destinations = <NavDestination>[
-    NavDestination(
-      icon: Icons.space_dashboard_outlined,
-      activeIcon: Icons.space_dashboard_rounded,
-      label: 'الرئيسية',
-    ),
-    NavDestination(
-      icon: Icons.view_kanban_outlined,
-      activeIcon: Icons.view_kanban_rounded,
-      label: 'المسار',
-    ),
-    NavDestination(
+  /// The tabs this account is allowed to see. The admin's permission set is the
+  /// only thing that decides it, so taking a permission away removes the tab
+  /// instead of showing a screen that answers 403.
+  late final List<_TabDef> _tabs = _tabsFor(widget.user);
+
+  List<_TabDef> _tabsFor(AppUser? user) {
+    final List<_TabDef> tabs = <_TabDef>[];
+    if (user?.can('dashboard.view') ?? true) {
+      tabs.add(_TabDef(
+        key: 'dashboard',
+        icon: Icons.space_dashboard_outlined,
+        activeIcon: Icons.space_dashboard_rounded,
+        label: 'الرئيسية',
+        build: () => DashboardPage(userName: (user?.name ?? '').split(' ').first),
+      ));
+    }
+    if (user?.can('pipeline.view') ?? true) {
+      tabs.add(_TabDef(
+        key: 'pipeline',
+        icon: Icons.view_kanban_outlined,
+        activeIcon: Icons.view_kanban_rounded,
+        label: 'المسار',
+        build: () => PipelinePage(),
+      ));
+    }
+    tabs.add(_TabDef(
+      key: 'contacts',
       icon: Icons.people_alt_outlined,
       activeIcon: Icons.people_alt_rounded,
       label: 'العملاء',
-    ),
-    NavDestination(
+      build: () => ContactsPage(query: _query),
+    ));
+    tabs.add(_TabDef(
+      key: 'tasks',
       icon: Icons.checklist_outlined,
       activeIcon: Icons.checklist_rounded,
       label: 'المهام',
-    ),
-  ];
+      build: () => TasksPage(),
+    ));
+    return tabs;
+  }
+
+  List<NavDestination> get _destinations => _tabs
+      .map((_TabDef t) => NavDestination(icon: t.icon, activeIcon: t.activeIcon, label: t.label))
+      .toList();
 
   void _select(int index) {
     if (index == _index) return;
@@ -100,24 +123,29 @@ class _AppShellState extends State<AppShell> {
   void _search(String value) {
     setState(() {
       _query = value;
-      if (value.isNotEmpty) _index = 2;
+      if (value.isNotEmpty) {
+        final int i = _tabs.indexWhere((_TabDef t) => t.key == 'contacts');
+        if (i >= 0) _index = i;
+      }
     });
   }
 
   Widget _page() {
-    switch (_index) {
-      case 1:
-        return PipelinePage();
-      case 2:
-        return ContactsPage(query: _query);
-      case 3:
-        return TasksPage();
-      case 0:
-      default:
-        return DashboardPage(
-          userName: (widget.user?.name ?? '').split(' ').first,
-        );
-    }
+    if (_tabs.isEmpty) return const SizedBox.shrink();
+    final int i = _index.clamp(0, _tabs.length - 1);
+    return _tabs[i].build();
+  }
+
+  /// The action button only exists when this account may actually create the
+  /// thing it creates.
+  String? get _fabPermission {
+    if (_tabs.isEmpty) return null;
+    final int i = _index.clamp(0, _tabs.length - 1);
+    return switch (_tabs[i].key) {
+      'contacts' => 'leads.create',
+      'tasks' => 'tasks.create',
+      _ => 'units.manage',
+    };
   }
 
   @override
@@ -169,16 +197,16 @@ class _AppShellState extends State<AppShell> {
         body,
         // Primary action, thumb height, above the floating nav. The header
         // button is hidden on phones, so this is the only way in at 390px.
-        if (_index == 0 || _index == 1 || _index == 2 || _index == 3)
+        if (widget.user?.can(_fabPermission ?? '') ?? true)
           Positioned(
             left: 16,
             bottom: 92,
             child: SafeArea(
               top: false,
               child: Pressable(
-                onTap: () => switch (_index) {
-                  2 => addContactFlow(context),
-                  3 => addTaskFlow(context),
+                onTap: () => switch (_fabPermission) {
+                  'leads.create' => addContactFlow(context),
+                  'tasks.create' => addTaskFlow(context),
                   _ => addUnitFlow(context),
                 },
                 child: Container(
@@ -200,9 +228,9 @@ class _AppShellState extends State<AppShell> {
                       Icon(Icons.add_rounded, size: 19, color: AppColors.onAccent),
                       const SizedBox(width: 7),
                       Text(
-                        switch (_index) {
-                          2 => 'عميل جديد',
-                          3 => 'تذكير جديد',
+                        switch (_fabPermission) {
+                          'leads.create' => 'عميل جديد',
+                          'tasks.create' => 'تذكير جديد',
                           _ => 'وحدة جديدة',
                         },
                         style: AppText.label.copyWith(
@@ -535,7 +563,7 @@ class _UserMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool admin = user?.isAdmin ?? true;
+    final bool admin = user?.can('users.manage') ?? true;
     return Pressable(
       onTap: () => _openAccountSheet(context, admin: admin),
       child: AvatarBadge(
@@ -675,4 +703,21 @@ class _SheetAction extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One tab in the shell: what it is called, and the screen it builds.
+class _TabDef {
+  const _TabDef({
+    required this.key,
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    required this.build,
+  });
+
+  final String key;
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final Widget Function() build;
 }

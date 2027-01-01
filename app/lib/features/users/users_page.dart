@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/formatting/ar.dart';
+import '../../core/permissions/app_permissions.dart';
 import '../../core/state/crm_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
@@ -35,6 +36,7 @@ class UsersPage extends StatefulWidget {
 class _UsersPageState extends State<UsersPage> {
   final UserStore _store = UserStore();
   late List<AppUser> _users = _store.load();
+  AppUser? _permUser;
 
   @override
   void initState() {
@@ -45,6 +47,28 @@ class _UsersPageState extends State<UsersPage> {
       _store.refresh().then((_) {
         if (mounted) setState(() => _users = _store.load());
       }).catchError((Object _) {});
+    }
+    // Open the permissions sheet straight from the URL, so the screen can be
+    // checked and photographed without driving a tap: ?perm=<user id>.
+    final String? who = Uri.base.queryParameters['perm'];
+    if (who != null && who.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        List<AppUser> list = _users;
+        if (list.isEmpty) list = _store.load();
+        if (list.isEmpty) {
+          _store.save(UserStore.seed());
+          list = _store.load();
+        }
+        // Only someone who may manage users can land on this screen; the same
+        // rule the server enforces for every users mutation.
+        final String me = CrmScope.of(context).currentUserId;
+        final int selfAt = list.indexWhere((AppUser u) => u.id == me);
+        final bool allowed = me.isEmpty || (selfAt >= 0 && list[selfAt].can('users.manage'));
+        if (!allowed) return;
+        final int i = list.indexWhere((AppUser u) => u.id == who || u.username == who);
+        if (i >= 0) setState(() => _permUser = list[i]);
+      });
     }
   }
 
@@ -86,6 +110,15 @@ class _UsersPageState extends State<UsersPage> {
           pin: pin,
           role: _role(values['role']),
         ));
+  }
+
+  /// The admin's real lever: what this person may see and do, one switch each.
+  void _permissions(AppUser user) => setState(() => _permUser = user);
+
+  Future<void> _savePermissions(Set<String> next) async {
+    final AppUser user = _permUser!;
+    setState(() => _permUser = null);
+    await _run(() => _store.setPermissions(id: user.id, permissions: next));
   }
 
   Future<void> _editUser(AppUser user) async {
@@ -134,8 +167,40 @@ class _UsersPageState extends State<UsersPage> {
     await _run(() => _store.setPin(id: user.id, pin: pin));
   }
 
+  Widget _permOverlay() {
+    return Stack(
+      children: <Widget>[
+        Positioned.fill(
+          child: GestureDetector(
+            onTap: () => setState(() => _permUser = null),
+            child: ColoredBox(color: AppColors.bgDeep.withValues(alpha: 0.7)),
+          ),
+        ),
+        Center(
+          child: Padding(
+            padding: EdgeInsets.all(Gap.md),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 620, maxHeight: 640),
+              child: GlassSurface(
+                glow: AppColors.violet,
+                blur: 26,
+                padding: EdgeInsets.all(Gap.md),
+                child: _PermissionsPanel(
+                  user: _permUser!,
+                  onClose: () => setState(() => _permUser = null),
+                  onSave: _savePermissions,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_permUser != null) return _permOverlay();
     final CrmStore crm = CrmScope.of(context);
     List<Contact> leadsFor(String id) =>
         crm.contacts.where((Contact c) => c.ownerId == id).toList();
@@ -244,15 +309,20 @@ class _UsersPageState extends State<UsersPage> {
                                       ),
                                     ),
                                     Pressable(
+                                      onTap: () => _permissions(u),
+                                      child: Icon(Icons.admin_panel_settings_outlined, size: 16, color: AppColors.cyan),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Pressable(
                                       onTap: () => _editUser(u),
                                       child: Icon(Icons.edit_outlined, size: 16, color: AppColors.textSoft),
                                     ),
-                                    const SizedBox(width: Gap.sm),
+                                    const SizedBox(width: 6),
                                     Pressable(
                                       onTap: () => _resetPin(u),
                                       child: Text('PIN', style: AppText.label.copyWith(color: AppColors.cyan, fontSize: 10.5)),
                                     ),
-                                    const SizedBox(width: Gap.sm),
+                                    const SizedBox(width: 6),
                                     SpringSwitch(
                                       value: u.active,
                                       onChanged: (bool v) =>
@@ -362,6 +432,114 @@ class _Stat extends StatelessWidget {
               style: AppText.label.copyWith(fontSize: 8.5, color: AppColors.textMuted)),
         ],
       ),
+    );
+  }
+}
+
+/// The admin's per-person permission set. Rendered in place of the team list
+/// inside the same surface, so it never stacks a second overlay.
+class _PermissionsPanel extends StatefulWidget {
+  const _PermissionsPanel({required this.user, required this.onClose, required this.onSave});
+
+  final AppUser user;
+  final VoidCallback onClose;
+  final void Function(Set<String>) onSave;
+
+  @override
+  State<_PermissionsPanel> createState() => _PermissionsPanelState();
+}
+
+class _PermissionsPanelState extends State<_PermissionsPanel> {
+  late final Set<String> _set = <String>{...widget.user.effectivePermissions};
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Pressable(
+              onTap: widget.onClose,
+              child: Icon(Icons.arrow_forward_rounded, size: 18, color: AppColors.textSoft),
+            ),
+            const SizedBox(width: Gap.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text('صلاحيات ${widget.user.name}', style: AppText.titleMd),
+                  Text(
+                    'الأدمن هو اللي بيحدد كل واحد يشوف ويعمل إيه',
+                    style: AppText.label.copyWith(color: AppColors.textMuted, fontSize: 10.5),
+                  ),
+                ],
+              ),
+            ),
+            Pressable(
+              onTap: widget.onClose,
+              child: Icon(Icons.close_rounded, size: 18, color: AppColors.textSoft),
+            ),
+          ],
+        ),
+        const SizedBox(height: Gap.xs),
+        Flexible(
+          child: ListView(
+            shrinkWrap: true,
+            children: <Widget>[
+              for (final String group in AppPermissions.groupOrder) ...<Widget>[
+                Padding(
+                  padding: EdgeInsets.only(top: Gap.sm, bottom: 2),
+                  child: Text(
+                    AppPermissions.groupLabel(group),
+                    style: AppText.label.copyWith(color: AppColors.cyan, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                for (final PermissionDef p in AppPermissions.inGroup(group))
+                  SwitchListTile.adaptive(
+                    value: _set.contains(p.key),
+                    onChanged: (bool v) => setState(() {
+                      if (v) {
+                        _set.add(p.key);
+                      } else {
+                        _set.remove(p.key);
+                      }
+                    }),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    visualDensity: VisualDensity.compact,
+                    title: Text(p.ar, style: AppText.bodySm),
+                  ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: Gap.sm),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: GhostButton(
+                label: 'كل الصلاحيات',
+                icon: Icons.done_all_rounded,
+                onTap: () => setState(() {
+                  _set
+                    ..clear()
+                    ..addAll(AppPermissions.catalogue.map((PermissionDef p) => p.key));
+                }),
+              ),
+            ),
+            const SizedBox(width: Gap.sm),
+            Expanded(
+              child: GradientButton(
+                label: 'احفظ',
+                icon: Icons.check_rounded,
+                onTap: () => widget.onSave(<String>{..._set}),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

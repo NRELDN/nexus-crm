@@ -69,6 +69,10 @@ function route(string $method, string $path): void
     if ($method === 'GET' && $path === '/v1/auth/me') {
         json_out(200, ['user' => public_user($user)]);
     }
+    if ($method === 'GET' && $path === '/v1/crm/permissions') {
+        require_can($user, 'users.manage');
+        json_out(200, ['permissions' => permission_catalogue()]);
+    }
     if ($method === 'GET' && $path === '/v1/crm/snapshot') {
         json_out(200, snapshot($user));
     }
@@ -133,10 +137,13 @@ function route(string $method, string $path): void
 function public_user(array $user): array
 {
     return [
-        'id'    => (int) $user['id'],
-        'name'  => $user['name'],
-        'email' => $user['email'],
-        'role'  => $user['role'],
+        'id'          => (int) $user['id'],
+        'name'        => $user['name'],
+        'email'       => $user['email'],
+        'role'        => $user['role'],
+        // What this account may see and do, so the app can hide what it cannot
+        // do instead of offering a button that answers 403.
+        'permissions' => permissions_for($user),
     ];
 }
 

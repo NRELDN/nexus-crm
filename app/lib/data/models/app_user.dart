@@ -1,3 +1,5 @@
+import '../../core/permissions/app_permissions.dart';
+
 /// A CRM user. Stored in the app's own data layer so the demo works with no
 /// server; the same shape maps to the PHP users table when the API is switched on.
 class AppUser {
@@ -13,6 +15,7 @@ class AppUser {
     required this.createdAt,
     this.createdBy = '',
     this.lastLoginAt,
+    this.permissions = const <String>{},
   });
 
   final String id;
@@ -33,6 +36,18 @@ class AppUser {
   /// Stamped on every successful sign-in, so the admin can see who is active.
   final DateTime? lastLoginAt;
 
+  /// What the admin granted this account. Empty means "whatever the role gets",
+  /// so an account created before permissions existed behaves exactly as before.
+  final Set<String> permissions;
+
+  /// The set that actually applies: the granted one, or the role's default.
+  Set<String> get effectivePermissions =>
+      permissions.isEmpty ? AppPermissions.forRole(role) : permissions;
+
+  /// Whether this account may do something. Every screen asks this, never the
+  /// role, so a permission the admin takes away disappears from the UI too.
+  bool can(String key) => effectivePermissions.contains(key);
+
   bool get isAdmin => role == 'admin';
 
   /// A manager sees the whole company on the server, but does not administer
@@ -51,6 +66,7 @@ class AppUser {
     String? email,
     bool? active,
     DateTime? lastLoginAt,
+    Set<String>? permissions,
   }) =>
       AppUser(
         id: id,
@@ -64,6 +80,7 @@ class AppUser {
         createdAt: createdAt,
         createdBy: createdBy,
         lastLoginAt: lastLoginAt ?? this.lastLoginAt,
+        permissions: permissions ?? this.permissions,
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -78,6 +95,7 @@ class AppUser {
         'created_at': createdAt.toIso8601String(),
         'created_by': createdBy,
         'last_login_at': lastLoginAt?.toIso8601String(),
+        'permissions': permissions.toList(),
       };
 
   factory AppUser.fromJson(Map<String, dynamic> json) => AppUser(
@@ -92,5 +110,8 @@ class AppUser {
         createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ?? DateTime.now(),
         createdBy: json['created_by'] as String? ?? '',
         lastLoginAt: DateTime.tryParse(json['last_login_at'] as String? ?? ''),
+        permissions: (json['permissions'] as List<dynamic>? ?? <dynamic>[])
+            .map((dynamic e) => '$e')
+            .toSet(),
       );
 }

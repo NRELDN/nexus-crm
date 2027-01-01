@@ -82,7 +82,14 @@ class _CommandPaletteState extends State<CommandPalette> {
       child: Padding(
         padding: EdgeInsets.all(Gap.lg),
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: 620, maxHeight: 560),
+          constraints: BoxConstraints(
+            maxWidth: 620,
+            // On a phone the panel stops above the floating nav and the action
+            // button instead of running underneath them.
+            maxHeight: MediaQuery.sizeOf(context).height < 700
+                ? MediaQuery.sizeOf(context).height - 220
+                : 560,
+          ),
           child: GlassSurface(
             glow: AppColors.violet,
             blur: 26,
@@ -146,7 +153,7 @@ class _CommandPaletteState extends State<CommandPalette> {
                             Navigator.of(context).maybePop();
                             store.moveDeal(d.id, _nextStage(store, d.stageId));
                           },
-                          trailing: 'انقل للمرحلة الجاية',
+                          trailing: MediaQuery.sizeOf(context).width < Breaks.phone ? 'انقل' : 'انقل للمرحلة الجاية',
                         ),
                       for (final Contact c in contacts)
                         _Row(
@@ -254,7 +261,16 @@ class _Row extends StatelessWidget {
               ),
             ),
             const SizedBox(width: Gap.sm),
-            Text(trailing, style: AppText.label.copyWith(color: AppColors.textSoft)),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 96),
+              child: Text(
+                trailing,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.left,
+                style: AppText.label.copyWith(color: AppColors.textSoft),
+              ),
+            ),
           ],
         ),
       ),

@@ -29,6 +29,93 @@ function is_privileged(array $user): bool
     return in_array((string) ($user['role'] ?? ''), ['admin', 'manager'], true);
 }
 
+/**
+ * Every permission the admin can grant, with the labels the app shows. One
+ * list, so the API, the admin screen and the checks can never drift apart.
+ */
+function permission_catalogue(): array
+{
+    return [
+        ['key' => 'leads.view_all', 'group' => 'leads', 'ar' => 'يشوف ليدز الفريق كلها', 'en' => 'See every lead'],
+        ['key' => 'leads.create',   'group' => 'leads', 'ar' => 'يضيف ليد جديد', 'en' => 'Add a lead'],
+        ['key' => 'leads.edit',     'group' => 'leads', 'ar' => 'يعدّل بيانات الليد', 'en' => 'Edit a lead'],
+        ['key' => 'leads.delete',   'group' => 'leads', 'ar' => 'يحذف ليد', 'en' => 'Delete a lead'],
+        ['key' => 'leads.assign',   'group' => 'leads', 'ar' => 'يسند ليد لموظف تاني', 'en' => 'Assign a lead to someone else'],
+        ['key' => 'leads.export',   'group' => 'leads', 'ar' => 'يصدّر الليدز CSV', 'en' => 'Export leads as CSV'],
+        ['key' => 'leads.import',   'group' => 'leads', 'ar' => 'يستورد ليدز من ملف', 'en' => 'Import leads from a file'],
+        ['key' => 'tasks.view_all', 'group' => 'tasks', 'ar' => 'يشوف مهام الفريق كلها', 'en' => 'See every task'],
+        ['key' => 'tasks.create',   'group' => 'tasks', 'ar' => 'يضيف مهمة', 'en' => 'Add a task'],
+        ['key' => 'tasks.edit',     'group' => 'tasks', 'ar' => 'يعدّل أو يقفل مهمة', 'en' => 'Edit or close a task'],
+        ['key' => 'tasks.delete',   'group' => 'tasks', 'ar' => 'يحذف مهمة', 'en' => 'Delete a task'],
+        ['key' => 'pipeline.view',  'group' => 'pipeline', 'ar' => 'يشوف مسار البيع', 'en' => 'See the pipeline'],
+        ['key' => 'pipeline.move',  'group' => 'pipeline', 'ar' => 'ينقل وحدة بين المراحل', 'en' => 'Move a unit between stages'],
+        ['key' => 'units.manage',   'group' => 'units', 'ar' => 'يضيف ويعدّل الوحدات', 'en' => 'Add and edit units'],
+        ['key' => 'users.view',     'group' => 'users', 'ar' => 'يشوف فريق العمل', 'en' => 'See the team'],
+        ['key' => 'users.manage',   'group' => 'users', 'ar' => 'يدير المستخدمين والصلاحيات', 'en' => 'Manage users and permissions'],
+        ['key' => 'dashboard.view', 'group' => 'dashboard', 'ar' => 'يشوف لوحة التحكم', 'en' => 'See the dashboard'],
+        ['key' => 'notifications.view', 'group' => 'dashboard', 'ar' => 'يشوف إشعاراته', 'en' => 'See their notifications'],
+        ['key' => 'insights.view',  'group' => 'dashboard', 'ar' => 'يشوف التحليل والأفكار', 'en' => 'See insights'],
+    ];
+}
+
+/** What a role gets when the admin has not set anything for that user yet. */
+function role_permissions(string $role): array
+{
+    $all = array_column(permission_catalogue(), 'key');
+    if ($role === 'admin') {
+        return $all;
+    }
+    if ($role === 'manager') {
+        return array_values(array_diff($all, ['users.manage']));
+    }
+    // Deliberately the same set an agent could do before permissions existed,
+    // so turning this on changes nothing until an admin takes something away.
+    return [
+        'leads.create', 'leads.edit', 'leads.export', 'leads.import', 'units.manage',
+        'tasks.create', 'tasks.edit',
+        'pipeline.view', 'pipeline.move', 'dashboard.view', 'notifications.view', 'insights.view',
+    ];
+}
+
+/** The effective set for one user: role defaults unless the admin stored a set. */
+function permissions_for(array $user): array
+{
+    static $cache = [];
+    $id = (int) ($user['id'] ?? 0);
+    if ($id > 0 && isset($cache[$id])) {
+        return $cache[$id];
+    }
+    $stored = $user['permissions'] ?? null;
+    if ($stored === null && $id > 0) {
+        $row = q_one('SELECT permissions FROM crm_users WHERE id = ?', [$id]);
+        $stored = $row['permissions'] ?? null;
+    }
+    $set = role_permissions((string) ($user['role'] ?? 'agent'));
+    if (is_string($stored) && trim($stored) !== '') {
+        $decoded = json_decode($stored, true);
+        if (is_array($decoded)) {
+            $set = array_values(array_intersect($decoded, array_column(permission_catalogue(), 'key')));
+        }
+    }
+    if ($id > 0) {
+        $cache[$id] = $set;
+    }
+    return $set;
+}
+
+function can(array $user, string $key): bool
+{
+    return in_array($key, permissions_for($user), true);
+}
+
+/** Stops the request with a 403 the app can show as it is. */
+function require_can(array $user, string $key): void
+{
+    if (!can($user, $key)) {
+        fail(403, 'forbidden', 'الصلاحية دي مش موجودة لحسابك، كلّم الأدمن');
+    }
+}
+
 function stages(): array
 {
     $rows = q_all('SELECT id, name, hint FROM crm_stages ORDER BY sort_order ASC');
@@ -71,7 +158,7 @@ function contacts(?array $user = null): array
     // A sales user gets their own leads; nobody else's.
     $scope = '';
     $params = [];
-    if ($user !== null && !is_privileged($user)) {
+    if ($user !== null && !can($user, 'leads.view_all')) {
         $scope = 'WHERE c.owner_id = ?';
         $params[] = (int) $user['id'];
     }
@@ -125,7 +212,7 @@ function tasks(?array $user = null): array
 {
     $scope = '';
     $params = [];
-    if ($user !== null && !is_privileged($user)) {
+    if ($user !== null && !can($user, 'tasks.view_all')) {
         $scope = 'WHERE owner_id = ?';
         $params[] = (int) $user['id'];
     }
@@ -151,7 +238,7 @@ function activities(?array $user = null): array
 {
     $scope = '';
     $params = [];
-    if ($user !== null && !is_privileged($user)) {
+    if ($user !== null && !can($user, 'leads.view_all')) {
         // Only events on leads they own, plus company-wide ones with no lead.
         $scope = 'WHERE (contact_id IS NULL OR contact_id IN (SELECT id FROM crm_contacts WHERE owner_id = ?))';
         $params[] = (int) $user['id'];
@@ -267,6 +354,7 @@ function snapshot(array $user): array
 
 function move_deal(array $user, string $dealId): void
 {
+    require_can($user, 'pipeline.move');
     $body = body_json();
     $stageId = str_field($body, 'stage_id', 8);
     $stage = q_one('SELECT id, is_won FROM crm_stages WHERE id = ?', [$stageId]);
@@ -289,6 +377,7 @@ function move_deal(array $user, string $dealId): void
 
 function toggle_task(array $user, string $taskId): void
 {
+    require_can($user, 'tasks.edit');
     $body = body_json();
     if (($body['deleted'] ?? false) === true) {
         $task = q_one('SELECT id FROM crm_tasks WHERE id = ?', [$taskId]);
@@ -313,6 +402,7 @@ function toggle_task(array $user, string $taskId): void
 
 function log_note(array $user, string $contactId): void
 {
+    require_can($user, 'leads.edit');
     $body = body_json();
     $note = str_field($body, 'note', 1000);
     if ($note === '') {
@@ -332,6 +422,7 @@ function log_note(array $user, string $contactId): void
 /** POST /v1/crm/contacts — a new lead from the app's "عميل جديد" flow. */
 function add_contact(array $user): void
 {
+    require_can($user, 'leads.create');
     $body = body_json();
     $name = str_field($body, 'name', 120);
     if ($name === '') {
@@ -348,7 +439,7 @@ function add_contact(array $user): void
     if (q_one('SELECT id FROM crm_stages WHERE id = ?', [$stageId]) === null) {
         $stageId = 'q';
     }
-    $ownerId = is_privileged($user) ? null : (int) $user['id'];
+    $ownerId = can($user, 'leads.view_all') ? null : (int) $user['id'];
     $id = 'c' . substr(bin2hex(random_bytes(6)), 0, 10);
     q('INSERT INTO crm_contacts (id, name, city, phone, role, stage_id, value, owner_id, last_touch)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())',
@@ -361,15 +452,16 @@ function add_contact(array $user): void
 /** PATCH /v1/crm/contacts/{id} — move a lead's stage, edit it, or delete it. */
 function update_contact(array $user, string $contactId): void
 {
+    require_can($user, 'leads.edit');
     $body = body_json();
     $contact = q_one('SELECT id, stage_id, owner_id FROM crm_contacts WHERE id = ?', [$contactId]);
     if ($contact === null) {
         fail(404, 'not_found', 'العميل مش موجود');
     }
-    if (!is_privileged($user) && (int) ($contact['owner_id'] ?? 0) !== (int) $user['id']) {
+    if (!can($user, 'leads.edit') && (int) ($contact['owner_id'] ?? 0) !== (int) $user['id']) {
         fail(403, 'forbidden', 'الليد ده مش بتاعك');
     }
-    if (array_key_exists('owner_id', $body) && !is_privileged($user)) {
+    if (array_key_exists('owner_id', $body) && !can($user, 'leads.assign')) {
         fail(403, 'forbidden', 'إسناد الليدات للمدير');
     }
     if (($body['deleted'] ?? false) === true) {
@@ -467,6 +559,7 @@ function update_contact(array $user, string $contactId): void
 /** POST /v1/crm/deals — a new card on the pipeline board. */
 function add_deal(array $user): void
 {
+    require_can($user, 'units.manage');
     $body = body_json();
     $title = str_field($body, 'title', 160);
     if ($title === '') {
@@ -492,6 +585,7 @@ function add_deal(array $user): void
 /** PATCH /v1/crm/deals/{id} — rename, reprice or delete a card. */
 function update_deal(array $user, string $dealId): void
 {
+    require_can($user, 'units.manage');
     $body = body_json();
     $deal = q_one('SELECT id FROM crm_deals WHERE id = ?', [$dealId]);
     if ($deal === null) {
@@ -561,7 +655,7 @@ function contact_timelines(?array $user = null): array
 {
     $scope = '';
     $params = [];
-    if ($user !== null && !is_privileged($user)) {
+    if ($user !== null && !can($user, 'leads.view_all')) {
         $scope = 'AND contact_id IN (SELECT id FROM crm_contacts WHERE owner_id = ?)';
         $params[] = (int) $user['id'];
     }
@@ -586,7 +680,7 @@ function contact_timeline(array $user, string $contactId): void
     if ($contact === null) {
         fail(404, 'not_found', 'العميل مش موجود');
     }
-    if (!is_privileged($user) && (int) ($contact['owner_id'] ?? 0) !== (int) $user['id']) {
+    if (!can($user, 'leads.view_all') && (int) ($contact['owner_id'] ?? 0) !== (int) $user['id']) {
         fail(403, 'forbidden', 'الليد ده مش بتاعك');
     }
     $rows = q_all(
@@ -602,13 +696,13 @@ function users(?array $user = null): array
 {
     $scope = '';
     $params = [];
-    if ($user !== null && !is_privileged($user)) {
+    if ($user !== null && !can($user, 'users.view')) {
         // An agent sees their own profile only, not the whole team.
         $scope = 'WHERE id = ?';
         $params[] = (int) $user['id'];
     }
     $rows = q_all(
-        'SELECT id, name, username, email, role, phone, active, created_at, last_login_at
+        'SELECT id, name, username, email, role, phone, active, created_at, last_login_at, permissions
            FROM crm_users ' . $scope . ' ORDER BY id ASC',
         $params
     );
@@ -627,12 +721,18 @@ function users(?array $user = null): array
         'created_at'    => iso($r['created_at']),
         'last_login_at' => iso($r['last_login_at']),
         'leads'         => $leads[(int) $r['id']] ?? 0,
+        'permissions'   => permissions_for([
+            'id'          => (int) $r['id'],
+            'role'        => (string) $r['role'],
+            'permissions' => $r['permissions'],
+        ]),
     ], $rows);
 }
 
 /** Admin only: a new team member. The PIN doubles as the first password. */
 function add_user(array $user): void
 {
+    require_can($user, 'users.manage');
     if ((string) $user['role'] !== 'admin') {
         fail(403, 'forbidden', 'الإضافة للمدير بس');
     }
@@ -665,7 +765,7 @@ function add_user(array $user): void
 /** Admin only: edit, deactivate, or reset the PIN. */
 function update_user(array $user, int $id): void
 {
-    if ((string) $user['role'] !== 'admin') {
+    if (!can($user, 'users.manage')) {
         fail(403, 'forbidden', 'التعديل للمدير بس');
     }
     $target = q_one('SELECT id, role FROM crm_users WHERE id = ?', [$id]);
@@ -718,6 +818,27 @@ function update_user(array $user, int $id): void
         }
         $sets[] = 'active = ?';
         $params[] = $active ? 1 : 0;
+    }
+    if (array_key_exists('permissions', $body)) {
+        $known = array_column(permission_catalogue(), 'key');
+        $wanted = $body['permissions'];
+        if (!is_array($wanted)) {
+            fail(422, 'invalid_permissions', 'الصلاحيات لازم تكون قائمة');
+        }
+        $clean = [];
+        foreach ($wanted as $key) {
+            $key = (string) $key;
+            if (!in_array($key, $known, true)) {
+                fail(422, 'unknown_permission', 'صلاحية غير معروفة: ' . $key);
+            }
+            $clean[] = $key;
+        }
+        $clean = array_values(array_unique($clean));
+        if ($id === (int) $user['id'] && !in_array('users.manage', $clean, true)) {
+            fail(422, 'self_lockout', 'مينفعش تشيل صلاحية إدارة المستخدمين من نفسك');
+        }
+        $sets[] = 'permissions = ?';
+        $params[] = json_encode($clean, JSON_UNESCAPED_UNICODE);
     }
     if (array_key_exists('pin', $body)) {
         $pin = str_field($body, 'pin', 12);
@@ -774,6 +895,7 @@ function mark_notification(array $user, string $id): void
 /** POST /v1/crm/tasks — a task with an assignee, and a bell for them. */
 function add_task(array $user): void
 {
+    require_can($user, 'tasks.create');
     $body = body_json();
     $title = str_field($body, 'title', 190);
     if ($title === '') {
@@ -789,7 +911,7 @@ function add_task(array $user): void
         $priority = 'normal';
     }
     $ownerId = (int) ($body['owner_id'] ?? 0);
-    if (!is_privileged($user) && $ownerId !== (int) $user['id']) {
+    if (!can($user, 'tasks.view_all') && $ownerId !== (int) $user['id']) {
         fail(403, 'forbidden', 'الإسناد للمدير');
     }
     $ownerName = '';

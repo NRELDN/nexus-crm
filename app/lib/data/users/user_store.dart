@@ -48,6 +48,9 @@ class UserStore {
         active: row['active'] as bool? ?? true,
         createdAt: DateTime.tryParse(row['created_at'] as String? ?? '') ?? DateTime.now(),
         lastLoginAt: DateTime.tryParse(row['last_login_at'] as String? ?? ''),
+        permissions: (row['permissions'] as List<dynamic>? ?? <dynamic>[])
+            .map((dynamic e) => '$e')
+            .toSet(),
       );
 
   /// Pulls the team from the server into the cache. No-op on the device build.
@@ -138,6 +141,20 @@ class UserStore {
       return;
     }
     save(load().map((AppUser u) => u.id == id ? u.copyWith(pin: pin) : u).toList());
+  }
+
+  /// Replaces this user's permission set. The server validates every key and
+  /// answers 422 for one it does not know, so a typo cannot widen a set.
+  Future<void> setPermissions({required String id, required Set<String> permissions}) async {
+    final ApiClient? client = api;
+    if (client != null) {
+      await client.patch(Endpoints.user(id), body: <String, Object>{
+        'permissions': permissions.toList()..sort(),
+      });
+      await refresh();
+      return;
+    }
+    save(load().map((AppUser u) => u.id == id ? u.copyWith(permissions: permissions) : u).toList());
   }
 
   Future<void> setActive({required String id, required bool active}) async {
