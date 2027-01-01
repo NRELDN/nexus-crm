@@ -75,7 +75,6 @@ class _PinLoginPageState extends State<PinLoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final List<AppUser> users = _users.load();
     return Center(
       child: SingleChildScrollView(
         padding: EdgeInsets.all(Gap.lg),
@@ -143,29 +142,9 @@ class _PinLoginPageState extends State<PinLoginPage> {
                 const SizedBox(height: Gap.md),
                 GradientButton(label: _busy ? 'بيدخل…' : 'دخول', icon: Icons.login_rounded, onTap: _submit),
                 const SizedBox(height: Gap.lg),
-                Text('دخول سريع للتجربة', style: AppText.label.copyWith(color: AppColors.textMuted)),
-                const SizedBox(height: Gap.xs),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: <Widget>[
-                    for (final AppUser u in users)
-                      Pressable(
-                        onTap: () => _signIn(u),
-                        child: Container(
-                          padding: EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-                          decoration: BoxDecoration(
-                            borderRadius: Radii.pillAll,
-                            border: Border.all(color: AppColors.strokeStrong),
-                            color: AppColors.fill,
-                          ),
-                          child: Text(
-                            '${u.name} · ${u.isAdmin ? 'أدمن' : 'سيلز'}',
-                            style: AppText.label.copyWith(color: AppColors.textSoft, fontSize: 10.5),
-                          ),
-                        ),
-                      ),
-                  ],
+                Text(
+                  'ادخل بحسابك. لو مش عندك حساب، الأدمن هو اللي بيعمله لك.',
+                  style: AppText.bodySm.copyWith(color: AppColors.textMuted),
                 ),
               ],
             ),

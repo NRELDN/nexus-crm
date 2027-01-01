@@ -165,7 +165,7 @@ Future<AppUser?> _pickAssignee(BuildContext context, List<AppUser> users, String
                                 child: Text(u.name,
                                     style: AppText.titleMd.copyWith(fontSize: 13)),
                               ),
-                              Text(u.id == me ? 'أنا' : (u.isAdmin ? 'أدمن' : 'سيلز'),
+                              Text(u.id == me ? 'أنا' : u.roleLabel,
                                   style: AppText.label.copyWith(
                                       color: AppColors.textMuted, fontSize: 10)),
                             ],

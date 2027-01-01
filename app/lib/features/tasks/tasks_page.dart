@@ -69,7 +69,7 @@ class _TasksPageState extends State<TasksPage> {
       builder: (BuildContext context, BoxConstraints constraints) {
         final bool compact = constraints.maxWidth < Breaks.phone;
         return SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(compact ? Gap.md : Gap.lg, Gap.xs, compact ? Gap.md : Gap.lg, 130),
+          padding: EdgeInsets.fromLTRB(compact ? Gap.md : Gap.lg, Gap.xs, compact ? Gap.md : Gap.lg, 176),
           child: Center(
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: 1080),

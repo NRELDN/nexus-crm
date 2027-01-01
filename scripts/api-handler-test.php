@@ -46,6 +46,7 @@ function str_field(array $src, string $key, int $max = 255): string {
 function fail(int $s, string $c, string $m): void { throw new FailEx($s, $c, $m); }
 function json_out(int $s, array $p): void { throw new OutEx($s, $p); }
 
+require __DIR__ . '/../backend/crm/api/lib/auth.php';
 require __DIR__ . '/../backend/crm/api/lib/repo.php';
 
 function reset_state(): void {
@@ -238,6 +239,46 @@ $GLOBALS['one']['SELECT id, name FROM crm_users'] = ['id' => 3, 'name' => 'كر�
 $GLOBALS['body'] = ['title' => 'مهمة', 'owner_id' => 3];
 $f = expect_fail(fn() => add_task($agent));
 check('agent cannot assign a task to someone else', $f->status === 403);
+
+// 15. manager is a real, assignable role
+reset_state();
+$GLOBALS['body'] = ['name' => 'منى', 'email' => 'm@x.com', 'pin' => '1234', 'role' => 'manager'];
+$o = expect_out(fn() => add_user($admin));
+$ins = last_call('INSERT INTO crm_users');
+check('create stores manager', in_array('manager', $ins[1], true));
+
+reset_state();
+$GLOBALS['one']['FROM crm_users WHERE id = ?'] = ['id' => 2, 'role' => 'agent'];
+$GLOBALS['body'] = ['role' => 'manager'];
+$o = expect_out(fn() => update_user($admin, 2));
+$upd = last_call('UPDATE crm_users SET');
+check('update promotes to manager', in_array('manager', $upd[1], true));
+
+reset_state();
+$GLOBALS['one']['FROM crm_users WHERE id = ?'] = ['id' => 2, 'role' => 'agent'];
+$GLOBALS['body'] = ['role' => 'boss'];
+$f = expect_fail(fn() => update_user($admin, 2));
+check('unknown role is refused, not silently downgraded', $f->status === 422);
+
+reset_state();
+$GLOBALS['one']['FROM crm_users WHERE id = ?'] = ['id' => 2, 'role' => 'admin'];
+$GLOBALS['one']['COUNT(*) AS n FROM crm_users'] = ['n' => 0];
+$GLOBALS['body'] = ['role' => 'agent'];
+$f = expect_fail(fn() => update_user($admin, 2));
+check('cannot demote the last admin', $f->status === 422);
+
+// 16. the access token is found however the host delivers it
+$token = str_repeat('a', 64);
+$_SERVER['HTTP_AUTHORIZATION'] = 'Bearer ' . $token;
+check('authorization header read', bearer_token() === $token);
+unset($_SERVER['HTTP_AUTHORIZATION']);
+$_SERVER['REDIRECT_HTTP_AUTHORIZATION'] = 'Bearer ' . $token;
+check('redirected authorization read', bearer_token() === $token);
+unset($_SERVER['REDIRECT_HTTP_AUTHORIZATION']);
+$_SERVER['HTTP_X_AUTH_TOKEN'] = $token;
+check('x-auth-token fallback read', bearer_token() === $token);
+unset($_SERVER['HTTP_X_AUTH_TOKEN']);
+check('no header means no token', bearer_token() === null);
 
 echo "\n$ok passed, $bad failed\n";
 exit($bad === 0 ? 0 : 1);

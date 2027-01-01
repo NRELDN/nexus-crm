@@ -35,6 +35,13 @@ class AppUser {
 
   bool get isAdmin => role == 'admin';
 
+  /// A manager sees the whole company on the server, but does not administer
+  /// the user list. Kept as its own role so the two never collapse.
+  bool get isManager => role == 'manager';
+
+  /// The word the screens show for this role.
+  String get roleLabel => isAdmin ? 'أدمن' : (isManager ? 'مدير' : 'سيلز');
+
   AppUser copyWith({
     String? name,
     String? username,

@@ -29,6 +29,24 @@ class PipelinePage extends StatefulWidget {
 class _PipelinePageState extends State<PipelinePage> {
   String? _hoveredStage;
 
+  /// The board always opens on the first stage. Without this the RTL board
+  /// could start part-scrolled, which cut the first column in half.
+  final ScrollController _board = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_board.hasClients && _board.offset != 0) _board.jumpTo(0);
+    });
+  }
+
+  @override
+  void dispose() {
+    _board.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final CrmStore store = CrmScope.of(context);
@@ -77,10 +95,13 @@ class _PipelinePageState extends State<PipelinePage> {
             Expanded(
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                padding: EdgeInsets.fromLTRB(compact ? Gap.md : Gap.lg, 0, compact ? Gap.md : Gap.lg, 120),
+                controller: _board,
+                padding: EdgeInsets.only(bottom: 150),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: List<Widget>.generate(store.stages.length, (int i) {
+                  children: <Widget>[
+                    SizedBox(width: compact ? Gap.md : Gap.lg, height: Gap.sm),
+                    ...List<Widget>.generate(store.stages.length, (int i) {
                     final PipelineStage stage = store.stages[i];
                     return Padding(
                       padding: EdgeInsets.only(left: i == store.stages.length - 1 ? 0 : Gap.sm + 2),
@@ -99,7 +120,9 @@ class _PipelinePageState extends State<PipelinePage> {
                         },
                       ),
                     );
-                  }),
+                    }),
+                    SizedBox(width: compact ? Gap.md : Gap.lg),
+                  ],
                 ),
               ),
             ),
@@ -220,17 +243,28 @@ class _DraggableDealCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Widget card = _DealCard(deal: deal, accent: accent, stageIndex: stageIndex);
+    final Widget feedback = Material(
+      color: Colors.transparent,
+      child: SizedBox(width: 270, child: Opacity(opacity: 0.96, child: card)),
+    );
+    // On a phone a press-drag steals the horizontal gesture from the board, so
+    // a card only lifts after a long press and a swipe scrolls the board.
+    final bool compact = MediaQuery.sizeOf(context).width < Breaks.phone;
     return MouseRegion(
       cursor: SystemMouseCursors.grab,
-      child: Draggable<String>(
-        data: deal.id,
-        feedback: Material(
-          color: Colors.transparent,
-          child: SizedBox(width: 270, child: Opacity(opacity: 0.96, child: card)),
-        ),
-        childWhenDragging: Opacity(opacity: 0.32, child: card),
-        child: card,
-      ),
+      child: compact
+          ? LongPressDraggable<String>(
+              data: deal.id,
+              feedback: feedback,
+              childWhenDragging: Opacity(opacity: 0.32, child: card),
+              child: card,
+            )
+          : Draggable<String>(
+              data: deal.id,
+              feedback: feedback,
+              childWhenDragging: Opacity(opacity: 0.32, child: card),
+              child: card,
+            ),
     );
   }
 }

@@ -54,15 +54,38 @@ abstract final class Ar {
     return '$sign${value.toStringAsFixed(digits)}%';
   }
 
+  /// Keeps a phone number or any numeric run in logical order inside an RTL
+  /// paragraph. The isolate also stops a leading "+" from jumping to the far
+  /// end of the line, which is what made stored numbers look reversed.
+  static String ltr(String value) => '\u2066$value\u2069';
+
+  /// Arabic counts a noun in four forms, not two.
+  static String count(int n,
+      {required String one,
+      required String two,
+      required String few,
+      required String many}) {
+    if (n == 1) return one;
+    if (n == 2) return two;
+    if (n >= 3 && n <= 10) return '$n $few';
+    return '$n $many';
+  }
+
   /// "قبل 3 ساعات" / "أمس" / "الآن"
   static String ago(DateTime time, {DateTime? now}) {
     final DateTime ref = now ?? DateTime.now();
     final Duration diff = ref.difference(time);
     if (diff.inMinutes < 2) return 'الآن';
-    if (diff.inMinutes < 60) return 'قبل ${diff.inMinutes} دقيقة';
-    if (diff.inHours < 24) return 'قبل ${diff.inHours} ساعات';
+    if (diff.inMinutes < 60) {
+      return 'قبل ${count(diff.inMinutes, one: 'دقيقة واحدة', two: 'دقيقتين', few: 'دقائق', many: 'دقيقة')}';
+    }
+    if (diff.inHours < 24) {
+      return 'قبل ${count(diff.inHours, one: 'ساعة واحدة', two: 'ساعتين', few: 'ساعات', many: 'ساعة')}';
+    }
     if (diff.inDays == 1) return 'أمس';
-    if (diff.inDays < 7) return 'قبل ${diff.inDays} أيام';
+    if (diff.inDays < 7) {
+      return 'قبل ${count(diff.inDays, one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يوم')}';
+    }
     return shortDate(time);
   }
 
@@ -75,8 +98,12 @@ abstract final class Ar {
     if (diff == 0) return 'اليوم ${clock(time)}';
     if (diff == 1) return 'غداً ${clock(time)}';
     if (diff == -1) return 'أمس ${clock(time)}';
-    if (diff < 0) return 'متأخرة ${diff.abs()} أيام';
-    if (diff < 7) return 'بعد $diff أيام';
+    if (diff < 0) {
+      return 'متأخرة ${count(diff.abs(), one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يوم')}';
+    }
+    if (diff < 7) {
+      return 'بعد ${count(diff, one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يوم')}';
+    }
     return shortDate(time);
   }
 }

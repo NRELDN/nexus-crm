@@ -344,8 +344,8 @@ class _BrandBlock extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('نيكسوس', style: AppText.titleMd.copyWith(fontSize: 16)),
-            Text('CRM', style: AppText.monoSm.copyWith(color: AppColors.cyan, letterSpacing: 2)),
+            Text('نيكسوس', style: AppText.titleMd.copyWith(fontSize: 16, color: AppColors.text)),
+            Text('CRM', style: AppText.monoSm.copyWith(color: AppColors.textSoft, letterSpacing: 2)),
           ],
         ),
       ],
@@ -454,7 +454,7 @@ class _TopBar extends StatelessWidget {
           ],
           _IconAction(
             icon: Icons.notifications_none_rounded,
-            badge: user != null && NotificationStore().unreadFor(user!.id) > 0,
+            count: user == null ? 0 : NotificationStore().unreadFor(user!.id),
             onTap: onOpenNotifications ?? () {},
           ),
           const SizedBox(width: 8),
@@ -471,11 +471,14 @@ class _TopBar extends StatelessWidget {
 }
 
 class _IconAction extends StatelessWidget {
-  const _IconAction({required this.icon, required this.onTap, this.badge = false});
+  const _IconAction({required this.icon, required this.onTap, this.count = 0});
 
   final IconData icon;
   final VoidCallback onTap;
-  final bool badge;
+
+  /// Unread notifications. Shown as a number so the bell says how many, not
+  /// just that something is there.
+  final int count;
 
   @override
   Widget build(BuildContext context) {
@@ -487,20 +490,32 @@ class _IconAction extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: AppColors.glass.withValues(alpha: 0.6),
+              color: AppColors.glass.withValues(alpha: 0.92),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.stroke),
+              border: Border.all(color: AppColors.strokeStrong),
             ),
-            child: Icon(icon, size: 18, color: AppColors.textSoft),
+            child: Icon(icon, size: 18, color: AppColors.text),
           ),
-          if (badge)
+          if (count > 0)
             Positioned(
-              top: 9,
-              left: 10,
+              top: 3,
+              right: 3,
               child: Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(color: AppColors.rose, shape: BoxShape.circle),
+                padding: EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                constraints: BoxConstraints(minWidth: 16),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.rose,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  '$count',
+                  style: AppText.label.copyWith(
+                    color: Colors.white,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ),
         ],
@@ -569,7 +584,7 @@ class _UserMenu extends StatelessWidget {
                               Text(user?.name ?? 'نور الدين',
                                   style: AppText.titleMd.copyWith(fontSize: 14)),
                               Text(
-                                '${user?.isAdmin ?? true ? 'أدمن' : 'سيلز'} · @${user?.username ?? 'nour'}',
+                                '${user?.roleLabel ?? 'أدمن'} · @${user?.username ?? 'nour'}',
                                 style: AppText.label
                                     .copyWith(color: AppColors.textMuted, fontSize: 10.5),
                               ),

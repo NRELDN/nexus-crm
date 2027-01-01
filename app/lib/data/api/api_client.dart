@@ -96,6 +96,9 @@ class ApiClient {
       'Accept': 'application/json',
       'Content-Type': 'application/json; charset=utf-8',
       if (token != null) 'Authorization': 'Bearer $token',
+      // Shared PHP hosts sometimes drop Authorization on the way to PHP; the
+      // API accepts this header as the same thing.
+      if (token != null) 'X-Auth-Token': token,
     };
 
     late http.Response response;

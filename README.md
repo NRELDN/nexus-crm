@@ -86,7 +86,8 @@ flutter build web --release --base-href /crm/
 ## الصلاحيات
 
 العزل على السيرفر مش في الشاشات: `admin` و`manager` بيشوفوا كل حاجة، و`agent`
-بيشوف ليداته ومهامه وإشعاراته وبروفايله بس. التفاصيل في `backend/DEPLOY.md`
+بيشوف ليداته ومهامه وإشعاراته وبروفايله بس. الـ `manager` دور بيتسند من شاشة
+المستخدمين (اكتب `manager` في خانة الدور) أو من `PATCH /v1/crm/users/{id}`. التفاصيل في `backend/DEPLOY.md`
 قسم 11. الواجهة نفسها بتعمل نفس العزل في نسخة الجهاز.
 
 ## مكان طبقة الريبو (ده المفتاح للتحويل)
@@ -109,42 +110,3 @@ flutter build web --release --base-href /crm/
 ## اختبار سريع على مقاس الموبايل
 
 `scripts/qa-phone-screenshots.py` بيفتح النسخة المبنية بمقاس 390×844 ويصوّر الشاشات. محتاج Python مع `websocket-client` و Chrome، والتفاصيل مكتوبة في أول الملف.
-
-## إيه اللي شغّال فين (حالة النشر)
-
-- النظام الحقيقي (التطبيق + الـ API + قاعدة البيانات) شغال على استضافة AwardSpace بتاعتك:
-  - التطبيق: http://nreldn.atwebpages.com/crm/
-  - الـ API: http://nreldn.atwebpages.com/crm/api/v1/health
-  - الباك إند v6 مع العزل على السيرفر: حساب السيلز (agent) بيشوف ليداته هو بس، وبروفايله هو بس في قائمة المستخدمين، وبيرجع 403 لو حاول يفتح سجل ليد مش بتاعه أو يعدّله أو يسنده. الأدوار admin و manager و agent، وأي دور تاني بيرجع 422، ومينفعش الأدمن يشيل صلاحية نفسه فيسيب النظام من غير أدمن. الأدمن والمدير بيشوفوا كل حاجة.
-  - البيانات في MySQL على نفس الاستضافة، وكل جداول النظام ببادئة `crm_` (crm_users, crm_contacts, crm_deals, crm_tasks, crm_activities, crm_notifications ...) عشان تشارك قاعدة البيانات مع مشروعك التاني من غير تعارض.
-- نسخة تجريبية على جيت هاب (واجهة بس، البيانات محلية في المتصفح):
-  https://nreldn.github.io/nexus-crm/  — مبنية من مجلد `docs/` في نفس الريبو.
-- الريبو: https://github.com/NRELDN/nexus-crm
-
-## النشر من جديد
-
-```bash
-# 1) الـ API: انسخ backend/crm/api/config.example.php إلى config.php واملأ بيانات قاعدة البيانات
-# 2) ارفع backend/crm/ كامل إلى الاستضافة (المسار /crm/)
-# 3) أول مرة فقط: POST /crm/api/v1/setup مع الهيدر X-Setup-Key: <setup_key> وبودي {"admin_email":"...","admin_password":"..."}
-# 4) التطبيق (نسخة الـ API):
-#    flutter build web --release --base-href /crm/ \
-#      --dart-define=CRM_REMOTE=true --dart-define=CRM_API_BASE=http://nreldn.atwebpages.com/crm/api/
-#    وارفع الناتج إلى /crm/
-```
-
-مهم: الـ `.htaccess` اللي جاي مع الباك إند بيشيل هيدر `Authorization`، فلازم تضيف في `crm/api/.htaccess` تمريره:
-
-```apache
-<IfModule mod_rewrite.c>
-  RewriteEngine On
-  RewriteCond %{HTTP:Authorization} ^(.+)$
-  RewriteRule .* - [E=HTTP_AUTHORIZATION:%1]
-</IfModule>
-```
-
-من غير السطور دي كل طلب مسجل دخول بيرجع 401.
-
-من v6 السطور دي بقت جوه `crm/api/.htaccess` اللي بييجي مع الباك إند، فمش محتاج تضيفها بإيدك بعد كل رفع، والتطبيق كمان بيبعت التوكن في هيدر `X-Auth-Token` كبديل لو الاستضافة ضيعت `Authorization`.
-
-ملاحظة تانية: الاستضافة المجانية على AwardSpace مش بتدعم HTTPS، فالتطبيق لازم يتقدم من نفس الأصل (http) عشان يقدر ينادي الـ API.

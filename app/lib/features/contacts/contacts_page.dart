@@ -174,14 +174,14 @@ class _ContactsPageState extends State<ContactsPage> {
                           Expanded(
                             flex: 4,
                             child: SingleChildScrollView(
-                              padding: EdgeInsets.only(bottom: 130),
+                              padding: EdgeInsets.only(bottom: 176),
                               child: ContactDetailCard(contact: selected),
                             ),
                           ),
                         ],
                       )
                     : SingleChildScrollView(
-                        padding: EdgeInsets.only(bottom: 130),
+                        padding: EdgeInsets.only(bottom: 176),
                         child: list,
                       ),
               ),
@@ -280,7 +280,9 @@ class _ContactList extends StatelessWidget {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
-            children: filters.map((String filter) {
+            children: <Widget>[
+              const SizedBox(width: Gap.xs),
+              ...filters.map((String filter) {
               final bool active = filter == stage;
               return Padding(
                 padding: EdgeInsets.only(left: 6),
@@ -313,7 +315,9 @@ class _ContactList extends StatelessWidget {
                   ),
                 ),
               );
-            }).toList(),
+              }),
+              const SizedBox(width: Gap.xs),
+            ],
           ),
         ),
         const SizedBox(height: Gap.sm + 2),
@@ -529,14 +533,24 @@ class ContactDetailCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                ProgressRing(
-                  value: contact.score / 100,
-                  size: 52,
-                  thickness: 5,
-                  child: AnimatedCounter(
-                    value: contact.score.toDouble(),
-                    style: AppText.monoSm.copyWith(color: AppColors.text, fontSize: 11),
-                  ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    ProgressRing(
+                      value: contact.score / 100,
+                      size: 52,
+                      thickness: 5,
+                      child: AnimatedCounter(
+                        value: contact.score.toDouble(),
+                        style: AppText.monoSm.copyWith(color: AppColors.text, fontSize: 11),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'جاهزية الليد',
+                      style: AppText.label.copyWith(color: AppColors.textMuted, fontSize: 8.5),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -549,7 +563,7 @@ class ContactDetailCard extends StatelessWidget {
                   .toList(),
             ),
             const SizedBox(height: Gap.md),
-            _InfoRow(icon: Icons.call_outlined, label: contact.phone),
+            _InfoRow(icon: Icons.call_outlined, label: Ar.ltr(contact.phone)),
             _InfoRow(icon: Icons.alternate_email_rounded, label: contact.email),
             _InfoRow(icon: Icons.place_outlined, label: contact.city),
             _InfoRow(icon: Icons.schedule_rounded, label: 'آخر تواصل ${Ar.ago(contact.lastTouch)}'),
@@ -567,7 +581,7 @@ class ContactDetailCard extends StatelessWidget {
               icon: Icons.event_available_outlined,
               label: contact.nextFollowUp == null
                   ? 'المتابعة الجاية: مش محددة'
-                  : 'المتابعة الجاية: ${contact.nextFollowUp!.year}-${contact.nextFollowUp!.month}-${contact.nextFollowUp!.day}',
+                  : 'المتابعة الجاية: ${Ar.shortDate(contact.nextFollowUp!)}',
             ),
             Align(
               alignment: Alignment.centerLeft,

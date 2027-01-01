@@ -38,7 +38,7 @@ class DashboardPage extends StatelessWidget {
       builder: (BuildContext context, BoxConstraints constraints) {
         final bool twoColumn = constraints.maxWidth >= 1080;
         return SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(Gap.lg, Gap.xs, Gap.lg, 130),
+          padding: EdgeInsets.fromLTRB(Gap.lg, Gap.xs, Gap.lg, 176),
           child: Center(
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: 1480),

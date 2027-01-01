@@ -4,6 +4,7 @@ import '../../data/models/contact.dart';
 import '../../data/models/crm_snapshot.dart';
 import '../../data/models/deal.dart';
 import '../../data/models/task_item.dart';
+import '../formatting/ar.dart';
 
 /// Everything here is computed from the CRM's own records: stage age, value,
 /// probability, activity recency and task load. No external model, no claims
@@ -82,7 +83,7 @@ class InsightEngine {
       final int stale = deal.daysInStage - 14;
       if (stale > 0) {
         score -= math.min(28, stale * 2);
-        flags.add('واقفة ${deal.daysInStage} يوم في نفس المرحلة');
+        flags.add('واقفة ${Ar.count(deal.daysInStage, one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يوم')} في نفس المرحلة');
       } else if (deal.daysInStage <= 3) {
         score += 6;
       }
@@ -142,7 +143,7 @@ class InsightEngine {
       warmth = warmth.clamp(0, 100);
 
       final String action = days >= 14
-          ? 'مفيش تواصل من ${days} يوم، ابدأ بمكالمة قصيرة'
+          ? 'مفيش تواصل من ${Ar.count(days, one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يوم')}، ابدأ بمكالمة قصيرة'
           : c.stage == 'استفسار'
               ? 'ابعت له ٣ وحدات مناسبة وسعر كل واحدة'
               : c.stage == 'حجز'
@@ -168,7 +169,7 @@ class InsightEngine {
       ..sort((Deal a, Deal b) => b.value.compareTo(a.value));
     if (risky.isNotEmpty) {
       attention += risky.length;
-      lines.add('${risky.length} وحدة في خطر — أهمها ${risky.first.title} بـ ${_money(risky.first.value)}');
+      lines.add('${Ar.count(risky.length, one: 'وحدة واحدة في خطر', two: 'وحدتين في خطر', few: 'وحدات في خطر', many: 'وحدة في خطر')} — أهمها ${risky.first.title} بـ ${_money(risky.first.value)}');
     }
 
     final List<Deal> closing = snapshot.deals
@@ -179,13 +180,13 @@ class InsightEngine {
       final int days = closing.first.expectedClose.difference(today).inDays;
       lines.add(days <= 0
           ? '${closing.first.title} كان المفروض تقفل — راجعها النهاردة'
-          : '${closing.first.title} بيفتح خلال $days يوم بـ ${_money(closing.first.value)}');
+          : '${closing.first.title} بيفتح خلال ${Ar.count(days, one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يوم')} بـ ${_money(closing.first.value)}');
     }
 
     final List<TaskItem> overdue = snapshot.tasks.where((TaskItem t) => t.overdue).toList();
     if (overdue.isNotEmpty) {
       attention += overdue.length;
-      lines.add('${overdue.length} مهمة متأخرة — أولها "${overdue.first.title}"');
+      lines.add('${Ar.count(overdue.length, one: 'مهمة واحدة متأخرة', two: 'مهمتين متأخرتين', few: 'مهام متأخرة', many: 'مهمة متأخرة')} — أولها "${overdue.first.title}"');
     }
 
     final List<Contact> cold = snapshot.contacts
@@ -193,21 +194,26 @@ class InsightEngine {
         .toList();
     if (cold.isNotEmpty) {
       attention += cold.length;
-      lines.add('${cold.length} عميل بارد محتاج مكالمة، منهم ${cold.first.name}');
+      lines.add('${Ar.count(cold.length, one: 'عميل واحد بارد', two: 'عميلين باردين', few: 'عملاء باردين', many: 'عميل بارد')} محتاج مكالمة، منهم ${cold.first.name}');
     }
 
     if (lines.isEmpty) {
       lines.add('كل حاجة تحت السيطرة النهاردة — مفيش وحدات واقفة ولا مهام متأخرة');
     }
 
+    // The count in the headline is the number of lines the card actually
+    // shows, so the badge can never disagree with the list under it.
+    final List<String> shown = lines.take(3).toList();
     final int tone = attention >= 6 ? 2 : (attention >= 2 ? 1 : 0);
-    final String headline = attention == 0
+    final String headline = shown.isEmpty
         ? 'يوم هادي'
-        : attention >= 6
-            ? '$attention حاجة محتاجة منك النهاردة'
-            : '$attention حاجة تستاهل نظرة';
+        : Ar.count(shown.length,
+            one: 'حاجة واحدة محتاجة منك النهاردة',
+            two: 'حاجتين محتاجين منك النهاردة',
+            few: 'حاجات محتاجة منك النهاردة',
+            many: 'حاجة محتاجة منك النهاردة');
 
-    return Briefing(headline: headline, lines: lines.take(3).toList(), attention: attention, tone: tone);
+    return Briefing(headline: headline, lines: shown, attention: shown.length, tone: tone);
   }
 
   static String _money(double value) {

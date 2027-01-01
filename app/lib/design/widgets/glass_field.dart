@@ -191,7 +191,9 @@ class _FieldPainter extends CustomPainter {
     final TextPainter tp = TextPainter(
       text: TextSpan(
         text: empty ? hint : display,
-        style: empty ? AppText.bodySm : AppText.bodyMd,
+        style: empty
+            ? AppText.bodySm.copyWith(color: AppColors.textSoft)
+            : AppText.bodyMd,
       ),
       textDirection: TextDirection.rtl,
       maxLines: 1,

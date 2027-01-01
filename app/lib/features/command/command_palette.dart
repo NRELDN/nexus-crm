@@ -165,7 +165,12 @@ class _CommandPaletteState extends State<CommandPalette> {
                   ),
                 ),
                 const SizedBox(height: Gap.xs),
-                Text('Enter للإغلاق · Esc للخروج · كل الأرقام من بياناتك', style: AppText.label.copyWith(color: AppColors.textMuted)),
+                Text(
+                  MediaQuery.sizeOf(context).width < Breaks.phone
+                      ? 'كل الأرقام من بياناتك'
+                      : 'Enter للإغلاق · Esc للخروج · كل الأرقام من بياناتك',
+                  style: AppText.label.copyWith(color: AppColors.textMuted),
+                ),
               ],
             ),
           ),

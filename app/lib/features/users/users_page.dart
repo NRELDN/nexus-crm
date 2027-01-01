@@ -15,6 +15,14 @@ import '../common/quick_form.dart';
 
 /// Admin only: who is on the team, what they can see, and how many leads they
 /// are carrying.
+/// Whatever the admin typed for a role, in the three values the app knows.
+String _role(String? raw) {
+  final String value = (raw ?? '').trim().toLowerCase();
+  if (value == 'admin' || value == 'أدمن') return 'admin';
+  if (value == 'manager' || value == 'مدير') return 'manager';
+  return 'sales';
+}
+
 class UsersPage extends StatefulWidget {
   const UsersPage({super.key, required this.onClose});
 
@@ -60,7 +68,7 @@ class _UsersPageState extends State<UsersPage> {
         QuickField(key: 'pin', label: 'رقم سري من 4 أرقام', numeric: true),
         QuickField(key: 'phone', label: 'الموبايل'),
         QuickField(key: 'email', label: 'الإيميل'),
-        QuickField(key: 'role', label: 'الدور (admin أو sales)'),
+        QuickField(key: 'role', label: 'الدور (admin / manager / sales)'),
       ],
       submitLabel: 'أضف المستخدم',
     );
@@ -76,7 +84,7 @@ class _UsersPageState extends State<UsersPage> {
           email: (values['email'] ?? '').trim(),
           phone: (values['phone'] ?? '').trim(),
           pin: pin,
-          role: (values['role'] ?? 'sales').trim() == 'admin' ? 'admin' : 'sales',
+          role: _role(values['role']),
         ));
   }
 
@@ -89,7 +97,7 @@ class _UsersPageState extends State<UsersPage> {
         QuickField(key: 'username', label: 'اسم المستخدم (إنجليزي)'),
         QuickField(key: 'phone', label: 'الموبايل'),
         QuickField(key: 'email', label: 'الإيميل'),
-        QuickField(key: 'role', label: 'الدور (admin أو sales)'),
+        QuickField(key: 'role', label: 'الدور (admin / manager / sales)'),
       ],
       initial: <String, String>{
         'name': user.name,
@@ -110,7 +118,7 @@ class _UsersPageState extends State<UsersPage> {
           username: username,
           email: (values['email'] ?? '').trim(),
           phone: (values['phone'] ?? '').trim(),
-          role: (values['role'] ?? 'sales').trim() == 'admin' ? 'admin' : 'sales',
+          role: _role(values['role']),
         ));
   }
 
@@ -220,7 +228,7 @@ class _UsersPageState extends State<UsersPage> {
                                         children: <Widget>[
                                           Text(u.name, style: AppText.titleMd.copyWith(fontSize: 13.5)),
                                           Text(
-                                            '@${u.username} · ${u.isAdmin ? 'أدمن' : 'سيلز'} · ${leadsFor(u.id).length} عميل',
+                                            '@${u.username} · ${u.roleLabel} · ${leadsFor(u.id).length} عميل',
                                             style: AppText.label.copyWith(color: AppColors.textMuted, fontSize: 10.5),
                                           ),
                                           Text(

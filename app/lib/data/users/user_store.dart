@@ -29,13 +29,20 @@ class UserStore {
     _remote = <AppUser>[];
   }
 
+  /// admin / manager / agent on the wire, admin / manager / sales in the app.
+  static String _roleFromApi(String? role) =>
+      role == 'admin' ? 'admin' : (role == 'manager' ? 'manager' : 'sales');
+
+  static String _roleToApi(String role) =>
+      role == 'admin' ? 'admin' : (role == 'manager' ? 'manager' : 'agent');
+
   /// The API row, in the shape the screens already understand.
   static AppUser fromApi(Map<String, dynamic> row) => AppUser(
         id: '${row['id']}',
         name: (row['name'] as String?) ?? '',
         username: (row['username'] as String?) ?? '',
         pin: '',
-        role: (row['role'] as String?) == 'admin' ? 'admin' : 'sales',
+        role: _roleFromApi(row['role'] as String?),
         phone: (row['phone'] as String?) ?? '',
         email: (row['email'] as String?) ?? '',
         active: row['active'] as bool? ?? true,
@@ -69,7 +76,7 @@ class UserStore {
         'email': email,
         'phone': phone,
         'pin': pin,
-        'role': role == 'admin' ? 'admin' : 'agent',
+        'role': _roleToApi(role),
       });
       await refresh();
       return;
@@ -81,7 +88,7 @@ class UserStore {
         name: name,
         username: username,
         pin: pin,
-        role: role == 'admin' ? 'admin' : 'sales',
+        role: role,
         phone: phone,
         email: email,
         createdAt: DateTime.now(),
@@ -105,7 +112,7 @@ class UserStore {
         'username': username,
         'email': email,
         'phone': phone,
-        'role': role == 'admin' ? 'admin' : 'agent',
+        'role': _roleToApi(role),
       });
       await refresh();
       return;
@@ -117,7 +124,7 @@ class UserStore {
                 username: username,
                 email: email,
                 phone: phone,
-                role: role == 'admin' ? 'admin' : 'sales',
+                role: role,
               )
             : u)
         .toList());
