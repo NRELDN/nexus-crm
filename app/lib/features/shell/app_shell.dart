@@ -1,0 +1,663 @@
+import 'package:flutter/material.dart';
+
+import '../../core/state/crm_store.dart';
+import '../../data/models/app_user.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
+import '../../design/widgets/animated_counter.dart';
+import '../../design/widgets/glass_surface.dart';
+import '../command/command_palette.dart';
+import '../notifications/notifications_sheet.dart';
+import '../../data/notifications/notification_store.dart';
+import '../common/add_actions.dart';
+import '../../design/widgets/page_transitions.dart';
+import '../../design/widgets/primitives.dart';
+import '../../design/widgets/spring_switch.dart';
+import '../../design/widgets/stable_nav_bar.dart';
+import '../contacts/contacts_page.dart';
+import '../dashboard/dashboard_page.dart';
+import '../pipeline/pipeline_page.dart';
+import '../tasks/tasks_page.dart';
+
+/// The frame every screen lives in: brand bar on top, navigation that never
+/// moves, and one place that owns which tab is showing.
+/// Lets any page ask the shell to switch tabs, so no control is decorative.
+class ShellNav extends InheritedWidget {
+  const ShellNav({super.key, required this.goTo, required super.child});
+
+  final void Function(int index) goTo;
+
+  static ShellNav? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ShellNav>();
+
+  @override
+  bool updateShouldNotify(ShellNav oldWidget) => false;
+}
+
+class AppShell extends StatefulWidget {
+  const AppShell({
+    super.key,
+    this.initialIndex = 0,
+    this.user,
+    this.onSignOut,
+    this.onOpenUsers,
+    this.light = false,
+    this.onToggleTheme,
+    this.onOpenNotifications,
+  });
+
+  final int initialIndex;
+  final AppUser? user;
+  final VoidCallback? onSignOut;
+  final VoidCallback? onOpenUsers;
+  final bool light;
+  final VoidCallback? onToggleTheme;
+  final VoidCallback? onOpenNotifications;
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  late int _index = widget.initialIndex;
+  String _query = '';
+  bool _live = true;
+
+  Future<void> _openNotifications() async {
+    await showNotificationsSheet(context, widget.user);
+    if (mounted) setState(() {});
+  }
+
+  static List<NavDestination> _destinations = <NavDestination>[
+    NavDestination(
+      icon: Icons.space_dashboard_outlined,
+      activeIcon: Icons.space_dashboard_rounded,
+      label: 'الرئيسية',
+    ),
+    NavDestination(
+      icon: Icons.view_kanban_outlined,
+      activeIcon: Icons.view_kanban_rounded,
+      label: 'المسار',
+    ),
+    NavDestination(
+      icon: Icons.people_alt_outlined,
+      activeIcon: Icons.people_alt_rounded,
+      label: 'العملاء',
+    ),
+    NavDestination(
+      icon: Icons.checklist_outlined,
+      activeIcon: Icons.checklist_rounded,
+      label: 'المهام',
+    ),
+  ];
+
+  void _select(int index) {
+    if (index == _index) return;
+    setState(() => _index = index);
+  }
+
+  void _search(String value) {
+    setState(() {
+      _query = value;
+      if (value.isNotEmpty) _index = 2;
+    });
+  }
+
+  Widget _page() {
+    switch (_index) {
+      case 1:
+        return PipelinePage();
+      case 2:
+        return ContactsPage(query: _query);
+      case 3:
+        return TasksPage();
+      case 0:
+      default:
+        return DashboardPage(
+          userName: (widget.user?.name ?? '').split(' ').first,
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final double width = MediaQuery.sizeOf(context).width;
+    final bool wide = width >= Breaks.rail;
+    final bool tablet = width >= Breaks.phone;
+
+    final Widget body = ShellNav(
+      goTo: _select,
+      child: SafeArea(
+      child: Row(
+        children: <Widget>[
+          if (wide) ...<Widget>[
+            _Rail(store: CrmScope.of(context), destinations: _destinations, index: _index, onSelected: _select),
+            VerticalDivider(width: 1, color: AppColors.stroke),
+          ],
+          Expanded(
+            child: Column(
+              children: <Widget>[
+                _TopBar(
+                  user: widget.user,
+                  onSignOut: widget.onSignOut,
+                  onOpenUsers: widget.onOpenUsers,
+                  query: _query,
+                  onSearch: _search,
+                  live: _live,
+                  onLiveChanged: (bool value) => setState(() => _live = value),
+                  compact: !tablet,
+                  light: widget.light,
+                  onToggleTheme: widget.onToggleTheme,
+                  onOpenNotifications: _openNotifications,
+                ),
+                Expanded(
+                  child: TabSwitcher(index: _index, child: _page()),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      ),
+    );
+
+    if (wide) return body;
+
+    return Stack(
+      children: <Widget>[
+        body,
+        // Primary action, thumb height, above the floating nav. The header
+        // button is hidden on phones, so this is the only way in at 390px.
+        if (_index == 0 || _index == 1 || _index == 2 || _index == 3)
+          Positioned(
+            left: 16,
+            bottom: 92,
+            child: SafeArea(
+              top: false,
+              child: Pressable(
+                onTap: () => switch (_index) {
+                  2 => addContactFlow(context),
+                  3 => addTaskFlow(context),
+                  _ => addUnitFlow(context),
+                },
+                child: Container(
+                  padding: EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+                  decoration: BoxDecoration(
+                    borderRadius: Radii.pillAll,
+                    gradient: LinearGradient(
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft,
+                      colors: <Color>[AppColors.cyan, AppColors.violet],
+                    ),
+                    boxShadow: <BoxShadow>[
+                      BoxShadow(color: AppColors.cyan.withValues(alpha: 0.38), blurRadius: 26, spreadRadius: -4, offset: Offset(0, 10)),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(Icons.add_rounded, size: 19, color: AppColors.onAccent),
+                      const SizedBox(width: 7),
+                      Text(
+                        switch (_index) {
+                          2 => 'عميل جديد',
+                          3 => 'تذكير جديد',
+                          _ => 'وحدة جديدة',
+                        },
+                        style: AppText.label.copyWith(
+                          color: AppColors.onAccent,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        Positioned(
+          left: 14,
+          right: 14,
+          bottom: 12,
+          child: SafeArea(
+            top: false,
+            child: GlassSurface(
+              radius: 26,
+              blur: 26,
+              fillOpacity: 0.72,
+              padding: EdgeInsets.zero,
+              glow: AppColors.cyan,
+              child: SizedBox(
+                height: 68,
+                child: StableNavBar(
+                  destinations: _destinations,
+                  index: _index,
+                  onSelected: _select,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Rail extends StatelessWidget {
+  const _Rail({
+    required this.store,
+    required this.destinations,
+    required this.index,
+    required this.onSelected,
+  });
+
+  final CrmStore store;
+  final List<NavDestination> destinations;
+  final int index;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 236,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            const _BrandBlock(),
+            const SizedBox(height: Gap.xl),
+            Align(
+              alignment: Alignment.centerRight,
+              child: StableNavRail(destinations: destinations, index: index, onSelected: onSelected),
+            ),
+            const Spacer(),
+            GlassSurface(
+              radius: Radii.md,
+              padding: EdgeInsets.all(14),
+              fillOpacity: 0.45,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text('هدف مبيعات الربع', style: AppText.bodySm),
+                  const SizedBox(height: 6),
+                  AnimatedCounter(
+                    value: store.wonValue,
+                    format: (double v) => '${(v / 1000000).toStringAsFixed(2)} مليون',
+                    style: AppText.metricLg,
+                  ),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: LinearProgressIndicator(
+                      value: (store.wonValue / 7200000).clamp(0.0, 1.0),
+                      minHeight: 5,
+                      backgroundColor: AppColors.stroke,
+                      valueColor: AlwaysStoppedAnimation<Color>(AppColors.mint),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BrandBlock extends StatelessWidget {
+  const _BrandBlock();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(13),
+            gradient: LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: <Color>[AppColors.cyan, AppColors.violet],
+            ),
+            boxShadow: <BoxShadow>[
+              BoxShadow(color: AppColors.cyan.withValues(alpha: 0.35), blurRadius: 22, spreadRadius: -6),
+            ],
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            'ن',
+            style: TextStyle(
+              fontFamily: AppText.display,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: AppColors.onAccent,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text('نيكسوس', style: AppText.titleMd.copyWith(fontSize: 16)),
+            Text('CRM', style: AppText.monoSm.copyWith(color: AppColors.cyan, letterSpacing: 2)),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({
+    required this.user,
+    required this.onSignOut,
+    required this.onOpenUsers,
+    required this.query,
+    required this.onSearch,
+    required this.live,
+    required this.onLiveChanged,
+    required this.compact,
+    required this.light,
+    required this.onToggleTheme,
+    this.onOpenNotifications,
+  });
+
+  final AppUser? user;
+  final VoidCallback? onSignOut;
+  final VoidCallback? onOpenUsers;
+  final String query;
+  final ValueChanged<String> onSearch;
+  final bool live;
+  final ValueChanged<bool> onLiveChanged;
+  final bool compact;
+  final bool light;
+  final VoidCallback? onToggleTheme;
+  final VoidCallback? onOpenNotifications;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(compact ? 16 : 24, compact ? 12 : 18, compact ? 16 : 24, 8),
+      child: Row(
+        children: <Widget>[
+          if (compact) ...<Widget>[
+            const _BrandBlock(),
+            const SizedBox(width: Gap.md),
+          ],
+          if (!compact)
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: 460),
+                  child: Pressable(
+                    onTap: () => CommandPalette.open(context),
+                    child: GlassSurface(
+                      radius: Radii.pill,
+                      blur: 14,
+                      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                      child: Row(
+                        children: <Widget>[
+                          Icon(Icons.bolt_rounded, size: 16, color: AppColors.cyan),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'دوّر أو نفّذ… وحدات فوق 5 مليون في الشيخ زايد',
+                              style: AppText.bodySm.copyWith(color: AppColors.textMuted),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Container(
+                            padding: EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                            decoration: BoxDecoration(
+                              borderRadius: Radii.smAll,
+                              border: Border.all(color: AppColors.strokeStrong),
+                            ),
+                            child: Text('⌘K', style: AppText.label.copyWith(color: AppColors.textMuted, fontSize: 10)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else
+            const Spacer(),
+          const SizedBox(width: Gap.md),
+          if (!compact) ...<Widget>[
+            Row(
+              children: <Widget>[
+                SpringSwitch(value: live, onChanged: onLiveChanged, label: 'تحديث مباشر'),
+                const SizedBox(width: 8),
+                Text(
+                  live ? 'مباشر' : 'متوقف',
+                  style: AppText.bodySm.copyWith(
+                    color: live ? AppColors.mint : AppColors.textMuted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(width: Gap.md),
+          ],
+          if (compact) ...<Widget>[
+            _IconAction(icon: Icons.bolt_rounded, onTap: () => CommandPalette.open(context)),
+            const SizedBox(width: 8),
+          ],
+          _IconAction(
+            icon: Icons.notifications_none_rounded,
+            badge: user != null && NotificationStore().unreadFor(user!.id) > 0,
+            onTap: onOpenNotifications ?? () {},
+          ),
+          const SizedBox(width: 8),
+          _IconAction(
+            icon: light ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+            onTap: onToggleTheme ?? () {},
+          ),
+          const SizedBox(width: 12),
+          _UserMenu(user: user, onSignOut: onSignOut, onOpenUsers: onOpenUsers),
+        ],
+      ),
+    );
+  }
+}
+
+class _IconAction extends StatelessWidget {
+  const _IconAction({required this.icon, required this.onTap, this.badge = false});
+
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool badge;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      child: Stack(
+        children: <Widget>[
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: AppColors.glass.withValues(alpha: 0.6),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.stroke),
+            ),
+            child: Icon(icon, size: 18, color: AppColors.textSoft),
+          ),
+          if (badge)
+            Positioned(
+              top: 9,
+              left: 10,
+              child: Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(color: AppColors.rose, shape: BoxShape.circle),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Who is signed in, and the two things they can do about it: manage the team
+/// (admin only) or sign out.
+class _UserMenu extends StatelessWidget {
+  const _UserMenu({required this.user, required this.onSignOut, required this.onOpenUsers});
+
+  final AppUser? user;
+  final VoidCallback? onSignOut;
+  final VoidCallback? onOpenUsers;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool admin = user?.isAdmin ?? true;
+    return Pressable(
+      onTap: () => _openAccountSheet(context, admin: admin),
+      child: AvatarBadge(
+        initials: (user?.name ?? 'نور').characters.first,
+        size: 38,
+        seed: (user?.id ?? 'nour').hashCode,
+      ),
+    );
+  }
+
+  /// Own sheet instead of showMenu: it needs no MaterialLocalizations, it sits
+  /// where a thumb reaches on a phone, and it cannot be positioned off-screen.
+  Future<void> _openAccountSheet(BuildContext context, {required bool admin}) {
+    return showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'إغلاق',
+      barrierColor: AppColors.bgDeep.withValues(alpha: 0.7),
+      transitionDuration: const Duration(milliseconds: 200),
+      pageBuilder: (BuildContext context, Animation<double> a, Animation<double> b) {
+        return Center(
+          child: Padding(
+            padding: EdgeInsets.all(Gap.lg),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 380),
+              child: GlassSurface(
+                glow: AppColors.violet,
+                blur: 26,
+                padding: EdgeInsets.all(Gap.md),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        AvatarBadge(
+                          initials: (user?.name ?? 'نور').characters.first,
+                          size: 40,
+                          seed: (user?.id ?? 'nour').hashCode,
+                        ),
+                        const SizedBox(width: Gap.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(user?.name ?? 'نور الدين',
+                                  style: AppText.titleMd.copyWith(fontSize: 14)),
+                              Text(
+                                '${user?.isAdmin ?? true ? 'أدمن' : 'سيلز'} · @${user?.username ?? 'nour'}',
+                                style: AppText.label
+                                    .copyWith(color: AppColors.textMuted, fontSize: 10.5),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Pressable(
+                          onTap: () => Navigator.of(context).maybePop(),
+                          child: Container(
+                            width: 30,
+                            height: 30,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: AppColors.fill,
+                              border: Border.all(color: AppColors.strokeStrong),
+                            ),
+                            child: Icon(Icons.close_rounded, size: 16, color: AppColors.textSoft),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: Gap.md),
+                    if (admin)
+                      _SheetAction(
+                        icon: Icons.groups_rounded,
+                        label: 'المستخدمين',
+                        onTap: () {
+                          Navigator.of(context).maybePop();
+                          onOpenUsers?.call();
+                        },
+                      ),
+                    _SheetAction(
+                      icon: Icons.logout_rounded,
+                      label: 'تسجيل الخروج',
+                      danger: true,
+                      onTap: () {
+                        Navigator.of(context).maybePop();
+                        onSignOut?.call();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _SheetAction extends StatelessWidget {
+  const _SheetAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.danger = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color tint = danger ? AppColors.rose : AppColors.text;
+    return Padding(
+      padding: EdgeInsets.only(bottom: Gap.xs),
+      child: Pressable(
+        onTap: onTap,
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: Gap.sm + 2, vertical: 13),
+          decoration: BoxDecoration(
+            borderRadius: Radii.mdAll,
+            color: AppColors.fill,
+            border: Border.all(color: AppColors.stroke),
+          ),
+          child: Row(
+            children: <Widget>[
+              Icon(icon, size: 17, color: tint),
+              const SizedBox(width: Gap.sm),
+              Text(label, style: AppText.titleMd.copyWith(fontSize: 13, color: tint)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

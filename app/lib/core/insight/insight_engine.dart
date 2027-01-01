@@ -1,0 +1,320 @@
+import 'dart:math' as math;
+
+import '../../data/models/contact.dart';
+import '../../data/models/crm_snapshot.dart';
+import '../../data/models/deal.dart';
+import '../../data/models/task_item.dart';
+
+/// Everything here is computed from the CRM's own records: stage age, value,
+/// probability, activity recency and task load. No external model, no claims
+/// beyond what the data supports. The UI labels it "تحليل بياناتك".
+class DealInsight {
+  const DealInsight({
+    required this.dealId,
+    required this.health,
+    required this.healthLabel,
+    required this.predictedClose,
+    required this.nextAction,
+    required this.flags,
+  });
+
+  final String dealId;
+
+  /// 0-100. Higher is healthier.
+  final int health;
+  final String healthLabel;
+  final DateTime predictedClose;
+  final String nextAction;
+  final List<String> flags;
+
+  bool get atRisk => health < 45;
+}
+
+class ContactInsight {
+  const ContactInsight({required this.contactId, required this.warmth, required this.nextAction});
+
+  final String contactId;
+
+  /// 0-100. Drops as the last touch gets older.
+  final int warmth;
+  final String nextAction;
+
+  bool get cooling => warmth < 40;
+}
+
+class Briefing {
+  const Briefing({
+    required this.headline,
+    required this.lines,
+    required this.attention,
+    required this.tone,
+  });
+
+  final String headline;
+  final List<String> lines;
+
+  /// How many items need a human today.
+  final int attention;
+
+  /// 0 calm, 1 busy, 2 urgent. Drives the card's accent colour.
+  final int tone;
+}
+
+class InsightEngine {
+  const InsightEngine._();
+
+  static Map<String, String> _stageAction = <String, String>{
+    'q': 'اتصل النهاردة وحدد احتياج الوحدة والميزانية قبل أي عرض',
+    'p': 'أكد ميعاد المعاينة وابعت ملف الوحدة والخريطة قبل الزيارة',
+    'n': 'ابعت عرض مكتوب بالسعر وخطة السداد وأقفل نقطة الخصم',
+    'c': 'تابع توقيع العقد واستلام المقدم قبل نهاية الأسبوع',
+    'w': 'اطلب ترشيح من العميل بعد التسليم وسجّل نشاط المتابعة',
+  };
+
+  static Map<String, DealInsight> deals(CrmSnapshot snapshot, {DateTime? now}) {
+    final DateTime today = now ?? DateTime.now();
+    final Map<String, DealInsight> out = <String, DealInsight>{};
+    for (final Deal deal in snapshot.deals) {
+      final List<String> flags = <String>[];
+      int score = 38 + (deal.probability * 0.34).round();
+
+      // Stage age: every day past two weeks in one column costs health.
+      final int stale = deal.daysInStage - 14;
+      if (stale > 0) {
+        score -= math.min(28, stale * 2);
+        flags.add('واقفة ${deal.daysInStage} يوم في نفس المرحلة');
+      } else if (deal.daysInStage <= 3) {
+        score += 6;
+      }
+
+      // Value weight: a big unit that is stuck matters more, and we say so.
+      if (deal.value >= 5000000 && deal.daysInStage > 10) {
+        score -= 6;
+        flags.add('قيمة عالية ومحتاجة متابعة');
+      }
+
+      // Close date already gone.
+      if (deal.expectedClose.isBefore(today) && deal.stageId != 'w') {
+        score -= 12;
+        flags.add('ميعاد الإغلاق المتوقع عدّى');
+      }
+
+      if (deal.stageId == 'w') {
+        score = 100;
+        flags.clear();
+      }
+
+      final int health = score.clamp(0, 100);
+      final String label = health >= 75
+          ? 'قوية'
+          : health >= 55
+              ? 'مستقرة'
+              : health >= 40
+                  ? 'محتاجة دفعة'
+                  : 'في خطر';
+
+      // Predicted close: the promised date, pushed by how long it has been
+      // sitting still. Simple, explainable, and always from the record.
+      int slip = 0;
+      if (deal.daysInStage > 14) slip = (deal.daysInStage - 14) * 2;
+      if (health < 45) slip += 10;
+      final DateTime predicted = deal.expectedClose.add(Duration(days: slip));
+
+      out[deal.id] = DealInsight(
+        dealId: deal.id,
+        health: health,
+        healthLabel: label,
+        predictedClose: predicted,
+        nextAction: _stageAction[deal.stageId] ?? 'راجع الوحدة وحدد الخطوة الجاية',
+        flags: flags,
+      );
+    }
+    return out;
+  }
+
+  static Map<String, ContactInsight> contacts(CrmSnapshot snapshot, {DateTime? now}) {
+    final DateTime today = now ?? DateTime.now();
+    final Map<String, ContactInsight> out = <String, ContactInsight>{};
+    for (final Contact c in snapshot.contacts) {
+      final int days = today.difference(c.lastTouch).inDays;
+      int warmth = 100 - (days * 4) - (c.score < 60 ? 8 : 0);
+      if (days <= 1) warmth += 8;
+      warmth = warmth.clamp(0, 100);
+
+      final String action = days >= 14
+          ? 'مفيش تواصل من ${days} يوم، ابدأ بمكالمة قصيرة'
+          : c.stage == 'استفسار'
+              ? 'ابعت له ٣ وحدات مناسبة وسعر كل واحدة'
+              : c.stage == 'حجز'
+                  ? 'تابع أوراق الحجز والتمويل'
+                  : 'أكد المعاينة وابعت ملخص الوحدة';
+
+      out[c.id] = ContactInsight(contactId: c.id, warmth: warmth, nextAction: action);
+    }
+    return out;
+  }
+
+  static Briefing briefing(CrmSnapshot snapshot, {DateTime? now}) {
+    final DateTime today = now ?? DateTime.now();
+    final Map<String, DealInsight> dealMap = deals(snapshot, now: today);
+    final Map<String, ContactInsight> contactMap = contacts(snapshot, now: today);
+
+    final List<String> lines = <String>[];
+    int attention = 0;
+
+    final List<Deal> risky = snapshot.deals
+        .where((Deal d) => d.stageId != 'w' && (dealMap[d.id]?.atRisk ?? false))
+        .toList()
+      ..sort((Deal a, Deal b) => b.value.compareTo(a.value));
+    if (risky.isNotEmpty) {
+      attention += risky.length;
+      lines.add('${risky.length} وحدة في خطر — أهمها ${risky.first.title} بـ ${_money(risky.first.value)}');
+    }
+
+    final List<Deal> closing = snapshot.deals
+        .where((Deal d) => d.stageId == 'c' || d.stageId == 'n')
+        .toList()
+      ..sort((Deal a, Deal b) => a.expectedClose.compareTo(b.expectedClose));
+    if (closing.isNotEmpty) {
+      final int days = closing.first.expectedClose.difference(today).inDays;
+      lines.add(days <= 0
+          ? '${closing.first.title} كان المفروض تقفل — راجعها النهاردة'
+          : '${closing.first.title} بيفتح خلال $days يوم بـ ${_money(closing.first.value)}');
+    }
+
+    final List<TaskItem> overdue = snapshot.tasks.where((TaskItem t) => t.overdue).toList();
+    if (overdue.isNotEmpty) {
+      attention += overdue.length;
+      lines.add('${overdue.length} مهمة متأخرة — أولها "${overdue.first.title}"');
+    }
+
+    final List<Contact> cold = snapshot.contacts
+        .where((Contact c) => contactMap[c.id]?.cooling ?? false)
+        .toList();
+    if (cold.isNotEmpty) {
+      attention += cold.length;
+      lines.add('${cold.length} عميل بارد محتاج مكالمة، منهم ${cold.first.name}');
+    }
+
+    if (lines.isEmpty) {
+      lines.add('كل حاجة تحت السيطرة النهاردة — مفيش وحدات واقفة ولا مهام متأخرة');
+    }
+
+    final int tone = attention >= 6 ? 2 : (attention >= 2 ? 1 : 0);
+    final String headline = attention == 0
+        ? 'يوم هادي'
+        : attention >= 6
+            ? '$attention حاجة محتاجة منك النهاردة'
+            : '$attention حاجة تستاهل نظرة';
+
+    return Briefing(headline: headline, lines: lines.take(3).toList(), attention: attention, tone: tone);
+  }
+
+  static String _money(double value) {
+    if (value >= 1000000) return '${(value / 1000000).toStringAsFixed(1)} مليون';
+    if (value >= 1000) return '${(value / 1000).round()} ألف';
+    return value.round().toString();
+  }
+}
+
+/// Turns an Arabic phrase into real filters. "وحدات فوق 5 مليون في الشيخ زايد"
+/// becomes minValue 5000000 + city الشيخ زايد. Unknown words fall back to text.
+class QueryFilter {
+  const QueryFilter({this.text = '', this.minValue, this.maxValue, this.city, this.stage});
+
+  final String text;
+  final double? minValue;
+  final double? maxValue;
+  final String? city;
+  final String? stage;
+
+  bool get isEmpty => text.isEmpty && minValue == null && maxValue == null && city == null && stage == null;
+
+  bool matchesDeal(Deal deal, PipelineStage? stage) {
+    if (minValue != null && deal.value < minValue!) return false;
+    if (maxValue != null && deal.value > maxValue!) return false;
+    if (city != null && !deal.company.contains(city!) && !deal.title.contains(city!)) return false;
+    if (this.stage != null && stage != null && !stage.name.contains(this.stage!)) return false;
+    if (text.isEmpty) return true;
+    final String haystack = '${deal.title} ${deal.company} ${deal.contactName} ${deal.owner} ${deal.note}';
+    return haystack.contains(text);
+  }
+
+  bool matchesContact(Contact contact) {
+    if (minValue != null && contact.value < minValue!) return false;
+    if (maxValue != null && contact.value > maxValue!) return false;
+    if (city != null && !contact.city.contains(city!)) return false;
+    if (stage != null && !contact.stage.contains(stage!)) return false;
+    if (text.isEmpty) return true;
+    final String haystack =
+        '${contact.name} ${contact.company} ${contact.city} ${contact.role} ${contact.tags.join(' ')}';
+    return haystack.contains(text);
+  }
+}
+
+abstract final class ArabicQuery {
+  static List<String> _cities = <String>[
+    'القاهرة الجديدة', 'التجمع الخامس', 'الشيخ زايد', 'المعادي', 'مدينة نصر',
+    'السادس من أكتوبر', 'وسط البلد', 'الجيزة', 'العاصمة الإدارية',
+  ];
+
+  static List<String> _stages = <String>['استفسار', 'معاينة', 'تفاوض', 'حجوزات', 'حجز', 'تم البيع'];
+
+  static QueryFilter parse(String raw) {
+    String text = raw.trim();
+    if (text.isEmpty) return QueryFilter();
+
+    double? minValue;
+    double? maxValue;
+    String? city;
+    String? stage;
+
+    for (final String c in _cities) {
+      if (text.contains(c)) {
+        city = c;
+        text = text.replaceAll(c, ' ');
+        break;
+      }
+    }
+    for (final String s in _stages) {
+      if (text.contains(s)) {
+        stage = s == 'حجوزات' ? 'حجز' : s;
+        text = text.replaceAll(s, ' ');
+        break;
+      }
+    }
+
+    final RegExp above = RegExp(r'(?:فوق|أكتر من|اكتر من|أكبر من|اكبر من)\s*([\d.,]+)\s*(مليون|ألف|الف|k|m)?');
+    final RegExp below = RegExp(r'(?:تحت|أقل من|اقل من|أرخص من|ارخص من)\s*([\d.,]+)\s*(مليون|ألف|الف|k|m)?');
+
+    double? amount(RegExpMatch? m) {
+      if (m == null) return null;
+      final double? base = double.tryParse(m.group(1)!.replaceAll(',', ''));
+      if (base == null) return null;
+      final String unit = (m.group(2) ?? '').toLowerCase();
+      if (unit == 'مليون' || unit == 'm') return base * 1000000;
+      if (unit == 'ألف' || unit == 'الف' || unit == 'k') return base * 1000;
+      return base;
+    }
+
+    final RegExpMatch? aboveMatch = above.firstMatch(raw);
+    final RegExpMatch? belowMatch = below.firstMatch(raw);
+    minValue = amount(aboveMatch);
+    maxValue = amount(belowMatch);
+    if (aboveMatch != null) text = text.replaceAll(aboveMatch.group(0)!, ' ');
+    if (belowMatch != null) text = text.replaceAll(belowMatch.group(0)!, ' ');
+
+    text = text
+        .replaceAll(RegExp(r'(وحدات|شقق|عقارات|صفقات|عملاء|مشترين|في|عن|اللي|التي)\s*'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+
+    return QueryFilter(
+      text: text.length <= 1 ? '' : text,
+      minValue: minValue,
+      maxValue: maxValue,
+      city: city,
+      stage: stage,
+    );
+  }
+}

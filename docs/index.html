@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="/nexus-crm/">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="A new Flutter project.">
+
+  <!--
+    Uncomment the tag below to lay the app out underneath the parts of the
+    screen that the device obstructs, such as a display cutout, the rounded
+    corners of the screen, or a home indicator.
+
+    Without it, the browser keeps the app clear of them, and `SafeArea` and
+    `MediaQuery.paddingOf` report no padding. With it, the app covers the whole
+    screen, and it is up to the app to keep its own content out of the way,
+    which is what `SafeArea` is for.
+  -->
+  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="nexus_crm">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>nexus_crm</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    /* Flutter web places a real <input> over canvas text fields. Without this,
+       the browser paints its own box on top of the glass field. */
+    input, textarea, flt-text-editing-host, flt-text-editing-host * {
+      background: transparent !important;
+      background-color: transparent !important;
+      border: 0 !important;
+      outline: none !important;
+      box-shadow: none !important;
+      color: #F3F6FF !important;
+      -webkit-text-fill-color: #F3F6FF !important;
+      caret-color: #39E5FF !important;
+      font-family: 'IBMPlexSansArabic', system-ui, sans-serif !important;
+    }
+  </style>
+  <style>
+    html, body { margin: 0; background: #05060a; color: #e8f6ff; }
+    #boot-splash { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #05060a; z-index: 0; }
+    #boot-splash .boot-ring { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(57, 229, 255, 0.18); border-top-color: #39E5FF; animation: boot-spin 900ms linear infinite; }
+    @keyframes boot-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #boot-splash .boot-ring { animation: none; } }
+    flutter-view { position: relative; z-index: 1; }
+  </style>
+</head>
+<body>
+  <!--
+    You can customize the "flutter_bootstrap.js" script.
+    This is useful to provide a custom configuration to the Flutter loader
+    or to give the user feedback during the initialization process.
+
+    For more details:
+    * https://docs.flutter.dev/platform-integration/web/initialization
+  -->
+  <script>
+    // Flutter web paints its canvas inside nested shadow roots and puts a real
+    // <input> over each text field. Document CSS cannot reach those, so the
+    // browser's default grey box shows through. Walk every shadow root and
+    // neutralise the field chrome.
+    (function () {
+      var css = 'input,textarea{background:transparent!important;background-color:transparent!important;'
+        + 'color:#F3F6FF!important;-webkit-text-fill-color:#F3F6FF!important;border:0!important;'
+        + 'outline:none!important;box-shadow:none!important;caret-color:#39E5FF!important;}';
+      function walk(node, depth) {
+        if (!node || depth > 12) return;
+        if (node.nodeType === 1 && node.shadowRoot) {
+          try {
+            if (!node.shadowRoot.__styled) {
+              var st = document.createElement('style');
+              st.textContent = css;
+              node.shadowRoot.appendChild(st);
+              node.shadowRoot.__styled = true;
+            }
+          } catch (e) {}
+          walk(node.shadowRoot, depth + 1);
+        }
+        var kids = node.children;
+        if (kids) for (var i = 0; i < kids.length; i++) walk(kids[i], depth + 1);
+      }
+      function tick() { walk(document.documentElement, 0); }
+      document.addEventListener('DOMContentLoaded', function () {
+        tick();
+        setInterval(tick, 250);
+      });
+    })();
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+  <div id="boot-splash" aria-hidden="true"><div class="boot-ring"></div></div>
+</body>
+</html>
