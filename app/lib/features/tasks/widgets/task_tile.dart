@@ -6,6 +6,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../data/models/task_item.dart';
 import '../../../design/widgets/primitives.dart';
+import '../../../core/i18n/lang.dart';
 
 /// One task row. The checkbox is custom so it can spring, strike through and
 /// keep the row height stable while it does.
@@ -33,10 +34,10 @@ class TaskTile extends StatelessWidget {
       };
 
   String get _priorityLabel => switch (task.priority) {
-        TaskPriority.critical => 'عاجلة',
-        TaskPriority.high => 'مهمة',
-        TaskPriority.normal => 'عادية',
-        TaskPriority.low => 'منخفضة',
+        TaskPriority.critical => tr('عاجلة'),
+        TaskPriority.high => tr('مهمة'),
+        TaskPriority.normal => tr('عادية'),
+        TaskPriority.low => tr('منخفضة'),
       };
 
   @override

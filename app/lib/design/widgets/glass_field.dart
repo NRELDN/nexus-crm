@@ -102,7 +102,7 @@ class _GlassFieldState extends State<GlassField> {
                     textInputAction: TextInputAction.done,
                     onSubmitted: widget.onSubmitted,
                     onChanged: widget.onChanged,
-                    style: AppText.bodyMd,
+                    style: AppText.bodyMd.copyWith(fontSize: 15, color: AppColors.text),
                     cursorColor: AppColors.cyan,
                     cursorWidth: 1.6,
                     cursorRadius: const Radius.circular(1),

@@ -69,10 +69,16 @@ class Contact {
 
   bool get stale => DateTime.now().difference(lastTouch).inDays >= 7;
 
-  String get budgetLabel {
-    if (budgetMin <= 0 && budgetMax <= 0) return 'مش محدد';
-    if (budgetMax <= 0) return 'من ${(budgetMin / 1000000).toStringAsFixed(2)} مليون';
-    return '${(budgetMin / 1000000).toStringAsFixed(2)}–${(budgetMax / 1000000).toStringAsFixed(2)} مليون';
+  /// Kept language-neutral on purpose: this model has no Flutter imports, so
+  /// the caller passes the active language in.
+  String budgetLabel({bool en = false}) {
+    final String lo = (budgetMin / 1000000).toStringAsFixed(2);
+    final String hi = (budgetMax / 1000000).toStringAsFixed(2);
+    if (budgetMin <= 0 && budgetMax <= 0) return en ? 'not set' : 'مش محدد';
+    if (budgetMax <= 0) {
+      return en ? 'from EGP ${lo}M' : 'من $lo مليون جنيه';
+    }
+    return en ? 'EGP ${lo}M–${hi}M' : '$lo–$hi مليون جنيه';
   }
 
   String get initials {

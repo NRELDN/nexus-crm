@@ -8,6 +8,7 @@ import '../../data/users/user_store.dart';
 import '../../design/widgets/glass_field.dart';
 import '../../design/widgets/glass_surface.dart';
 import '../../design/widgets/primitives.dart';
+import '../../core/i18n/lang.dart';
 
 /// Boot screen: username plus a numeric PIN. The seeded users are offered as
 /// quick-pick chips so the demo never depends on typing.
@@ -37,7 +38,7 @@ class _PinLoginPageState extends State<PinLoginPage> {
   void _signIn(AppUser user) {
     // A deactivated account is refused here too, not only in the typed path.
     if (!user.active) {
-      setState(() => _error = 'الحساب موقوف، كلّم الأدمن');
+      setState(() => _error = tr('الحساب موقوف، كلّم الأدمن'));
       return;
     }
     _users.setSession(user.id);
@@ -52,21 +53,21 @@ class _PinLoginPageState extends State<PinLoginPage> {
     if (user == null) {
       setState(() {
         _busy = false;
-        _error = 'مفيش مستخدم بالاسم ده';
+        _error = tr('مفيش مستخدم بالاسم ده');
       });
       return;
     }
     if (!user.active) {
       setState(() {
         _busy = false;
-        _error = 'الحساب موقوف، كلّم الأدمن';
+        _error = tr('الحساب موقوف، كلّم الأدمن');
       });
       return;
     }
     if (user.pin != _pin.text.trim()) {
       setState(() {
         _busy = false;
-        _error = 'الرقم السري غلط';
+        _error = tr('الرقم السري غلط');
       });
       return;
     }
@@ -103,7 +104,7 @@ class _PinLoginPageState extends State<PinLoginPage> {
                         ),
                       ),
                       child: Text(
-                        'ن',
+                        tr('ن'),
                         style: TextStyle(
                           fontFamily: AppText.display,
                           fontSize: 22,
@@ -117,19 +118,19 @@ class _PinLoginPageState extends State<PinLoginPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text('نيكسوس CRM', style: AppText.titleLg),
-                          Text('دخول الفريق', style: AppText.bodySm),
+                          Text(tr('نيكسوس CRM'), style: AppText.titleLg),
+                          Text(tr('دخول الفريق'), style: AppText.bodySm),
                         ],
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: Gap.lg),
-                GlassField(controller: _username, hint: 'اسم المستخدم', icon: Icons.person_outline_rounded),
+                GlassField(controller: _username, hint: tr('اسم المستخدم'), icon: Icons.person_outline_rounded),
                 const SizedBox(height: Gap.sm),
                 GlassField(
                   controller: _pin,
-                  hint: 'الرقم السري (4-6 أرقام)',
+                  hint: tr('الرقم السري (4-6 أرقام)'),
                   icon: Icons.lock_outline_rounded,
                   numeric: true,
                   obscure: true,
@@ -140,10 +141,10 @@ class _PinLoginPageState extends State<PinLoginPage> {
                   Text(_error!, style: AppText.bodySm.copyWith(color: AppColors.rose)),
                 ],
                 const SizedBox(height: Gap.md),
-                GradientButton(label: _busy ? 'بيدخل…' : 'دخول', icon: Icons.login_rounded, onTap: _submit),
+                GradientButton(label: _busy ? tr('بيدخل…') : tr('دخول'), icon: Icons.login_rounded, onTap: _submit),
                 const SizedBox(height: Gap.lg),
                 Text(
-                  'ادخل بحسابك. لو مش عندك حساب، الأدمن هو اللي بيعمله لك.',
+                  tr('ادخل بحسابك. لو مش عندك حساب، الأدمن هو اللي بيعمله لك.'),
                   style: AppText.bodySm.copyWith(color: AppColors.textMuted),
                 ),
               ],

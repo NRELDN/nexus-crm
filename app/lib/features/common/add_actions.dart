@@ -10,6 +10,7 @@ import '../../data/users/user_store.dart';
 import '../../design/widgets/glass_surface.dart';
 import '../../design/widgets/primitives.dart';
 import 'quick_form.dart';
+import '../../core/i18n/lang.dart';
 
 /// The two primary create actions, in one place so the header button, the
 /// floating action and the command palette all run exactly the same flow.
@@ -17,13 +18,13 @@ Future<void> addUnitFlow(BuildContext context) async {
   final CrmStore store = CrmScope.of(context);
   final Map<String, String>? values = await showQuickForm(
     context,
-    title: 'وحدة جديدة',
+    title: tr('وحدة جديدة'),
     fields: <QuickField>[
-      QuickField(key: 'title', label: 'اسم الوحدة (مثال: شقة 3 غرف — بالم جاردنز)'),
-      QuickField(key: 'compound', label: 'الكمبوند أو المنطقة'),
-      QuickField(key: 'value', label: 'السعر بالجنيه', numeric: true),
+      QuickField(key: 'title', label: tr('اسم الوحدة (مثال: شقة 3 غرف — بالم جاردنز)')),
+      QuickField(key: 'compound', label: tr('الكمبوند أو المنطقة')),
+      QuickField(key: 'value', label: tr('السعر بالجنيه'), numeric: true),
     ],
-    submitLabel: 'أضف الوحدة',
+    submitLabel: tr('أضف الوحدة'),
   );
   if (values == null) return;
   final String title = values['title'] ?? '';
@@ -36,13 +37,13 @@ Future<void> addContactFlow(BuildContext context) async {
   final CrmStore store = CrmScope.of(context);
   final Map<String, String>? values = await showQuickForm(
     context,
-    title: 'عميل جديد',
+    title: tr('عميل جديد'),
     fields: <QuickField>[
-      QuickField(key: 'name', label: 'الاسم'),
-      QuickField(key: 'city', label: 'المدينة أو المنطقة'),
-      QuickField(key: 'phone', label: 'الموبايل'),
+      QuickField(key: 'name', label: tr('الاسم')),
+      QuickField(key: 'city', label: tr('المدينة أو المنطقة')),
+      QuickField(key: 'phone', label: tr('الموبايل')),
     ],
-    submitLabel: 'أضف العميل',
+    submitLabel: tr('أضف العميل'),
   );
   if (values == null) return;
   final String name = values['name'] ?? '';
@@ -61,23 +62,27 @@ Future<void> addTaskFlow(BuildContext context, {String leadName = ''}) async {
   final DateTime now = DateTime.now();
   final Map<String, String>? values = await showQuickForm(
     context,
-    title: leadName.isEmpty ? 'مهمة جديدة' : 'تذكير لمتابعة $leadName',
+    title: leadName.isEmpty
+        ? tr('مهمة جديدة')
+        : (isEnglish ? 'Reminder to follow up $leadName' : 'تذكير لمتابعة $leadName'),
     fields: <QuickField>[
-      QuickField(key: 'title', label: 'المهمة'),
+      QuickField(key: 'title', label: tr('المهمة')),
       QuickField(
         key: 'date',
-        label: 'التاريخ (${now.year}-${now.month}-${now.day})',
+        label: '${tr('التاريخ')} (${now.year}-${now.month}-${now.day})',
       ),
-      QuickField(key: 'time', label: 'الساعة (مثال 10:30)'),
-      QuickField(key: 'priority', label: 'الأولوية: عالي / متوسط / منخفض'),
+      QuickField(key: 'time', label: tr('الساعة (مثال 10:30)')),
+      QuickField(key: 'priority', label: tr('الأولوية: عالي / متوسط / منخفض')),
     ],
     initial: <String, String>{
-      'title': leadName.isEmpty ? '' : 'متابعة $leadName',
+      'title': leadName.isEmpty
+          ? ''
+          : (isEnglish ? 'Follow up $leadName' : 'متابعة $leadName'),
       'date': '${now.year}-${now.month}-${now.day}',
       'time': '10:00',
-      'priority': 'متوسط',
+      'priority': tr('متوسط'),
     },
-    submitLabel: 'التالي: المسؤول',
+    submitLabel: tr('التالي: المسؤول'),
   );
   if (values == null || !context.mounted) return;
   final String title = (values['title'] ?? '').trim();
@@ -85,9 +90,12 @@ Future<void> addTaskFlow(BuildContext context, {String leadName = ''}) async {
 
   final DateTime due = _parseDue(values['date'] ?? '', values['time'] ?? '') ??
       DateTime(now.year, now.month, now.day, 10);
-  final TaskPriority priority = switch ((values['priority'] ?? '').trim()) {
+  final String priorityText = (values['priority'] ?? '').trim();
+  final TaskPriority priority = switch (priorityText) {
     'عالي' => TaskPriority.high,
+    'High' => TaskPriority.high,
     'منخفض' => TaskPriority.low,
+    'Low' => TaskPriority.low,
     _ => TaskPriority.normal,
   };
 
@@ -120,7 +128,7 @@ Future<AppUser?> _pickAssignee(BuildContext context, List<AppUser> users, String
   return showGeneralDialog<AppUser>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'إغلاق',
+    barrierLabel: tr('إغلاق'),
     barrierColor: AppColors.bgDeep.withValues(alpha: 0.72),
     transitionDuration: const Duration(milliseconds: 180),
     pageBuilder: (BuildContext context, Animation<double> a, Animation<double> b) {
@@ -137,7 +145,7 @@ Future<AppUser?> _pickAssignee(BuildContext context, List<AppUser> users, String
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Text('المسؤول عن المهمة', style: AppText.titleMd),
+                  Text(tr('المسؤول عن المهمة'), style: AppText.titleMd),
                   const SizedBox(height: Gap.sm),
                   for (final AppUser u in ordered)
                     Padding(
@@ -165,7 +173,7 @@ Future<AppUser?> _pickAssignee(BuildContext context, List<AppUser> users, String
                                 child: Text(u.name,
                                     style: AppText.titleMd.copyWith(fontSize: 13)),
                               ),
-                              Text(u.id == me ? 'أنا' : u.roleLabel,
+                              Text(u.id == me ? tr('أنا') : u.roleLabel(en: isEnglish),
                                   style: AppText.label.copyWith(
                                       color: AppColors.textMuted, fontSize: 10)),
                             ],

@@ -25,7 +25,7 @@ class KpiCard extends StatelessWidget {
       ][index % 4];
 
   String _format(double value) => switch (kpi.format) {
-        KpiFormat.money => Ar.compact(value),
+        KpiFormat.money => Ar.compactMoney(value),
         KpiFormat.count => Ar.thousands(value),
         KpiFormat.percent => Ar.percent(value),
       };

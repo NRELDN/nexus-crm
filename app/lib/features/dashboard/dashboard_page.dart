@@ -20,6 +20,7 @@ import '../../design/widgets/page_transitions.dart';
 import '../../design/widgets/primitives.dart';
 import '../tasks/widgets/task_tile.dart';
 import 'widgets/kpi_card.dart';
+import '../../core/i18n/lang.dart';
 
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key, this.userName = ''});
@@ -115,13 +116,27 @@ class _DashboardHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(
-                userName.isEmpty ? 'مساء الخير' : 'مساء الخير، $userName',
-                style: AppText.displayLg,
-              ),
+              if (userName.isEmpty)
+                Text(tr('مساء الخير'), style: AppText.displayLg)
+              else
+                // The greeting and the name are separate runs: an Arabic name
+                // inside an English sentence needs its own RTL direction, or its
+                // letters lose their joins and render as loose glyphs.
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    Text('${tr('مساء الخير')}${isEnglish ? ', ' : '، '}', style: AppText.displayLg),
+                    Directionality(
+                      textDirection: TextDirection.rtl,
+                      // The Latin display family cannot shape Arabic; the name
+                      // run keeps the Arabic body family at display size.
+                      child: Text(userName, style: AppText.displayLg.copyWith(fontFamily: AppText.body)),
+                    ),
+                  ],
+                ),
               const SizedBox(height: 4),
               Text(
-                '${Ar.fullDate(now)} · عندك 3 معاينات محتاجة متابعة النهاردة',
+                '${Ar.fullDate(now)} · ${tr('عندك 3 معاينات محتاجة متابعة النهاردة')}',
                 style: AppText.bodyMd,
               ),
             ],
@@ -129,13 +144,13 @@ class _DashboardHeader extends StatelessWidget {
         ),
         if (MediaQuery.sizeOf(context).width >= Breaks.phone) ...<Widget>[
           GradientButton(
-            label: 'وحدة جديدة',
+            label: tr('وحدة جديدة'),
             icon: Icons.add_rounded,
             onTap: () => addUnitFlow(context),
           ),
           const SizedBox(width: Gap.sm),
           GhostButton(
-            label: 'تصدير',
+            label: tr('تصدير'),
             icon: Icons.ios_share_rounded,
             onTap: () => _exportLeads(context),
           ),
@@ -197,15 +212,15 @@ class _RevenueCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('قيمة المبيعات الشهرية', style: AppText.titleLg),
+                    Text(tr('قيمة المبيعات الشهرية'), style: AppText.titleLg),
                     const SizedBox(height: 2),
-                    Text('آخر 12 شهر · بالمليون جنيه', style: AppText.bodySm),
+                    Text(tr('آخر 12 شهر · بالمليون جنيه'), style: AppText.bodySm),
                   ],
                 ),
               ),
-              _Legend(color: AppColors.cyan, label: 'المبيعات'),
+              _Legend(color: AppColors.cyan, label: tr('المبيعات')),
               const SizedBox(width: Gap.sm),
-              _Legend(color: AppColors.violet, label: 'المستهدف', dashed: true),
+              _Legend(color: AppColors.violet, label: tr('المستهدف'), dashed: true),
             ],
           ),
           const SizedBox(height: Gap.md),
@@ -220,11 +235,11 @@ class _RevenueCard extends StatelessWidget {
               const SizedBox(width: 6),
               Padding(
                 padding: EdgeInsets.only(bottom: 5),
-                child: Text('مليون ج.م', style: AppText.bodySm),
+                child: Text(isEnglish ? 'EGP millions' : tr('مليون ج.م'), style: AppText.bodySm),
               ),
               const Spacer(),
               StatusPill(
-                label: '${((total / target) * 100).toStringAsFixed(0)}% من المستهدف',
+                label: '${((total / target) * 100).toStringAsFixed(0)}% ${tr('من المستهدف')}',
                 color: AppColors.mint,
                 icon: Icons.bolt_rounded,
               ),
@@ -235,9 +250,9 @@ class _RevenueCard extends StatelessWidget {
           const SizedBox(height: Gap.md),
           Row(
             children: <Widget>[
-              _MiniStat(label: 'أفضل شهر', value: '${best.label} · ${best.actual.toStringAsFixed(2)}'),
-              _MiniStat(label: 'نمو سنوي', value: '+18.6%'),
-              _MiniStat(label: 'متوسط سعر الوحدة', value: '4.1 مليون'),
+              _MiniStat(label: tr('أفضل شهر'), value: '${best.label} · ${best.actual.toStringAsFixed(2)}'),
+              _MiniStat(label: tr('نمو سنوي'), value: '+18.6%'),
+              _MiniStat(label: tr('متوسط سعر الوحدة'), value: isEnglish ? 'EGP 4.1M' : '4.1 مليون'),
             ],
           ),
         ],
@@ -319,9 +334,9 @@ class _TodayCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('معاينات ومهام النهاردة', style: AppText.titleLg),
+                    Text(tr('معاينات ومهام النهاردة'), style: AppText.titleLg),
                     const SizedBox(height: 2),
-                    Text('${open.length} معاينات ومهام لسه مفتوحة', style: AppText.bodySm),
+                    Text('${open.length} ${tr('معاينات ومهام لسه مفتوحة')}', style: AppText.bodySm),
                   ],
                 ),
               ),
@@ -350,12 +365,12 @@ class _TodayCard extends StatelessWidget {
           Row(
             children: <Widget>[
               GhostButton(
-                label: 'كل المهام',
+                label: tr('كل المهام'),
                 icon: Icons.arrow_back_rounded,
                 onTap: () => ShellNav.of(context)?.goTo(3),
               ),
               const Spacer(),
-              Text('آخر تحديث ${Ar.clock(DateTime.now())}', style: AppText.bodySm),
+              Text('${tr('آخر تحديث')} ${Ar.clock(DateTime.now())}', style: AppText.bodySm),
             ],
           ),
         ],
@@ -381,10 +396,10 @@ class _TopDealsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           SectionHeader(
-            title: 'أغلى الوحدات',
-            subtitle: 'مرتبة حسب سعر الوحدة',
+            title: tr('أغلى الوحدات'),
+            subtitle: tr('مرتبة حسب سعر الوحدة'),
             trailing: GhostButton(
-              label: 'المسار',
+              label: tr('المسار'),
               icon: Icons.view_kanban_rounded,
               onTap: () => ShellNav.of(context)?.goTo(1),
             ),
@@ -463,9 +478,9 @@ class _ActivityCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const SectionHeader(
-            title: 'آخر النشاط',
-            subtitle: 'كل حاجة حصلت على الحساب',
+          SectionHeader(
+            title: tr('آخر النشاط'),
+            subtitle: tr('كل حاجة حصلت على الحساب'),
           ),
           const SizedBox(height: Gap.sm),
           ...activities.take(5).map((ActivityItem activity) {
@@ -543,7 +558,7 @@ class _BriefingCard extends StatelessWidget {
                   borderRadius: Radii.pillAll,
                   border: Border.all(color: AppColors.strokeStrong),
                 ),
-                child: Text('تحليل بياناتك', style: AppText.label.copyWith(color: AppColors.textMuted, fontSize: 10)),
+                child: Text(tr('تحليل بياناتك'), style: AppText.label.copyWith(color: AppColors.textMuted, fontSize: 10)),
               ),
             ],
           ),
@@ -580,7 +595,12 @@ void _exportLeads(BuildContext context) {
   downloadCsv('nexus-leads-$date.csv', leadsCsv(store.contacts));
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
-      content: Text('تم تصدير ${store.contacts.length} عميل', style: AppText.bodyMd),
+      content: Text(
+        isEnglish
+            ? 'Exported ${store.contacts.length} leads'
+            : '${tr('تم تصدير')} ${store.contacts.length} عميل',
+        style: AppText.bodyMd,
+      ),
       backgroundColor: AppColors.glassHigh,
       behavior: SnackBarBehavior.floating,
     ),

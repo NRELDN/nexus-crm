@@ -13,6 +13,7 @@ import '../../design/widgets/page_transitions.dart';
 import '../../design/widgets/primitives.dart';
 import '../../design/widgets/spring_switch.dart';
 import 'widgets/task_tile.dart';
+import '../../core/i18n/lang.dart';
 
 /// Tasks grouped by urgency, with a spring toggle for completed work.
 class TasksPage extends StatefulWidget {
@@ -26,7 +27,7 @@ class _TasksPageState extends State<TasksPage> {
   bool _showDone = true;
   String _filter = 'الكل';
 
-  static List<String> _filters = <String>['الكل', 'النهاردة', 'متأخرة', 'قادمة', 'مكتملة'];
+  static const List<String> _filters = <String>['الكل', 'النهاردة', 'متأخرة', 'قادمة', 'مكتملة'];
 
   @override
   Widget build(BuildContext context) {
@@ -86,10 +87,12 @@ class _TasksPageState extends State<TasksPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
-                              Text('المهام والمعاينات', style: AppText.displayLg),
+                              Text(tr('المهام والمعاينات'), style: AppText.displayLg),
                               const SizedBox(height: 3),
                               Text(
-                                '$completed من ${all.length} خلصوا · ${overdue.length} متأخرة',
+                                isEnglish
+                                    ? '$completed of ${all.length} done · ${overdue.length} overdue'
+                                    : '$completed من ${all.length} خلصوا · ${overdue.length} متأخرة',
                                 style: AppText.bodyMd,
                               ),
                             ],
@@ -97,12 +100,12 @@ class _TasksPageState extends State<TasksPage> {
                         ),
                         Row(
                           children: <Widget>[
-                            Text('إظهار المكتمل', style: AppText.bodySm),
+                            Text(tr('إظهار المكتمل'), style: AppText.bodySm),
                             const SizedBox(width: 8),
                             SpringSwitch(
                               value: _showDone,
                               onChanged: (bool value) => setState(() => _showDone = value),
-                              label: 'إظهار المكتمل',
+                              label: tr('إظهار المكتمل'),
                             ),
                           ],
                         ),
@@ -132,10 +135,12 @@ class _TasksPageState extends State<TasksPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                Text('إنجاز الأسبوع', style: AppText.titleMd),
+                                Text(tr('إنجاز الأسبوع'), style: AppText.titleMd),
                                 const SizedBox(height: 3),
                                 Text(
-                                  'خلصت ${Ar.count(completed, one: 'مهمة واحدة', two: 'مهمتين', few: 'مهام', many: 'مهمة')}، وفاضل ${all.length - completed}. أغلب المعاينات بتبقى بعد الضهر.',
+                                  isEnglish
+                                      ? '$completed of ${all.length} done · ${all.length - completed} left. Most viewings land after noon.'
+                                      : 'خلصت ${Ar.count(completed, one: 'مهمة واحدة', two: 'مهمتين', few: 'مهام', many: 'مهمة')}، وفاضل ${all.length - completed}. أغلب المعاينات بتبقى بعد الضهر.',
                                   style: AppText.bodySm,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
@@ -144,7 +149,7 @@ class _TasksPageState extends State<TasksPage> {
                             ),
                           ),
                           if (!compact)
-                            StatusPill(label: 'الأسبوع الحالي', color: AppColors.mint, icon: Icons.bolt_rounded),
+                            StatusPill(label: tr('الأسبوع الحالي'), color: AppColors.mint, icon: Icons.bolt_rounded),
                         ],
                       ),
                     ),
@@ -175,7 +180,7 @@ class _TasksPageState extends State<TasksPage> {
                                   border: Border.all(color: active ? Colors.transparent : AppColors.stroke),
                                 ),
                                 child: Text(
-                                  filter,
+                                  tr(filter),
                                   style: AppText.label.copyWith(
                                     color: active ? AppColors.onAccent : AppColors.textSoft,
                                     fontWeight: active ? FontWeight.w700 : FontWeight.w500,
@@ -185,6 +190,7 @@ class _TasksPageState extends State<TasksPage> {
                             ),
                           );
                           }),
+                          const SizedBox(width: Gap.sm),
                           const SizedBox(width: Gap.xs),
                         ],
                       ),
@@ -200,19 +206,19 @@ class _TasksPageState extends State<TasksPage> {
                             padding: EdgeInsets.symmetric(vertical: 36),
                             child: Center(
                               child: Text(
-                                'مفيش مهام في الفلتر ده. جرّب "الكل" أو أضف مهمة جديدة.',
+                                tr('مفيش مهام في الفلتر ده. جرّب "الكل" أو أضف مهمة جديدة.'),
                                 style: AppText.bodyMd,
                               ),
                             ),
                           ),
                         if (keep(overdue) && overdue.isNotEmpty)
-                          _TaskGroup(title: 'متأخرة', color: AppColors.rose, tasks: overdue, store: store),
+                          _TaskGroup(title: tr('متأخرة'), color: AppColors.rose, tasks: overdue, store: store),
                         if (keep(dueToday) && dueToday.isNotEmpty)
-                          _TaskGroup(title: 'النهاردة', color: AppColors.cyan, tasks: dueToday, store: store),
+                          _TaskGroup(title: tr('النهاردة'), color: AppColors.cyan, tasks: dueToday, store: store),
                         if (keep(upcoming) && upcoming.isNotEmpty)
-                          _TaskGroup(title: 'قادمة', color: AppColors.violet, tasks: upcoming, store: store),
+                          _TaskGroup(title: tr('قادمة'), color: AppColors.violet, tasks: upcoming, store: store),
                         if (_showDone && keep(done) && done.isNotEmpty)
-                          _TaskGroup(title: 'مكتملة', color: AppColors.textMuted, tasks: done, store: store),
+                          _TaskGroup(title: tr('مكتملة'), color: AppColors.textMuted, tasks: done, store: store),
                       ],
                     ),
                   ),
@@ -285,7 +291,7 @@ Future<void> _deleteTask(BuildContext context, TaskItem task) async {
   if (!context.mounted) return;
   showUndoToast(
     context,
-    message: 'اتحذفت "${task.title}"',
+    message: '${tr('اتحذفت')} "${task.title}"',
     onUndo: () => store.undoDelete(),
   );
 }

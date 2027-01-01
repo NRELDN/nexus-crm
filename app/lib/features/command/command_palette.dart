@@ -11,6 +11,7 @@ import '../../data/models/deal.dart';
 import '../../design/widgets/glass_field.dart';
 import '../../design/widgets/glass_surface.dart';
 import '../../design/widgets/primitives.dart';
+import '../../core/i18n/lang.dart';
 
 /// One control centre: search the CRM in Arabic or run an action.
 /// Everything it shows comes from the loaded snapshot; actions go through
@@ -22,7 +23,7 @@ class CommandPalette extends StatefulWidget {
     return showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
-      barrierLabel: 'إغلاق',
+      barrierLabel: tr('إغلاق'),
       barrierColor: AppColors.bgDeep.withValues(alpha: 0.72),
       transitionDuration: Duration(milliseconds: 220),
       pageBuilder: (BuildContext context, Animation<double> a, Animation<double> b) => CallbackShortcuts(
@@ -100,7 +101,7 @@ class _CommandPaletteState extends State<CommandPalette> {
               children: <Widget>[
                 GlassField(
                   controller: _controller,
-                  hint: 'دوّر أو نفّذ: وحدات فوق 5 مليون في الشيخ زايد',
+                  hint: tr('دوّر أو نفّذ: وحدات فوق 5 مليون في الشيخ زايد'),
                   icon: Icons.bolt_rounded,
                   autofocus: true,
                   onChanged: (String v) => setState(() => _query = v),
@@ -112,10 +113,10 @@ class _CommandPaletteState extends State<CommandPalette> {
                   runSpacing: 6,
                   children: <Widget>[
                     for (final String sample in <String>[
-                      'فوق 5 مليون',
+                      tr('فوق 5 مليون'),
                       'الشيخ زايد',
                       'معاينة',
-                      'تحت 2 مليون',
+                      tr('تحت 2 مليون'),
                     ])
                       Pressable(
                         onTap: () {
@@ -138,7 +139,7 @@ class _CommandPaletteState extends State<CommandPalette> {
                 if (filter.isEmpty) ..._actions(context, store),
                 if (filter.isEmpty) ...<Widget>[
                   const SizedBox(height: Gap.sm),
-                  Text('أقرب وحدات', style: AppText.label.copyWith(color: AppColors.textMuted)),
+                  Text(tr('أقرب وحدات'), style: AppText.label.copyWith(color: AppColors.textMuted)),
                 ],
                 Flexible(
                   child: ListView(
@@ -153,7 +154,7 @@ class _CommandPaletteState extends State<CommandPalette> {
                             Navigator.of(context).maybePop();
                             store.moveDeal(d.id, _nextStage(store, d.stageId));
                           },
-                          trailing: MediaQuery.sizeOf(context).width < Breaks.phone ? 'انقل' : 'انقل للمرحلة الجاية',
+                          trailing: MediaQuery.sizeOf(context).width < Breaks.phone ? tr('انقل') : tr('انقل للمرحلة الجاية'),
                         ),
                       for (final Contact c in contacts)
                         _Row(
@@ -166,7 +167,7 @@ class _CommandPaletteState extends State<CommandPalette> {
                       if (deals.isEmpty && contacts.isEmpty)
                         Padding(
                           padding: EdgeInsets.all(Gap.md),
-                          child: Text('مفيش نتايج مطابقة. جرّب اسم مشروع أو مدينة أو رقم.', style: AppText.bodySm),
+                          child: Text(tr('مفيش نتايج مطابقة. جرّب اسم مشروع أو مدينة أو رقم.'), style: AppText.bodySm),
                         ),
                     ],
                   ),
@@ -174,8 +175,8 @@ class _CommandPaletteState extends State<CommandPalette> {
                 const SizedBox(height: Gap.xs),
                 Text(
                   MediaQuery.sizeOf(context).width < Breaks.phone
-                      ? 'كل الأرقام من بياناتك'
-                      : 'Enter للإغلاق · Esc للخروج · كل الأرقام من بياناتك',
+                      ? tr('كل الأرقام من بياناتك')
+                      : tr('Enter للإغلاق · Esc للخروج · كل الأرقام من بياناتك'),
                   style: AppText.label.copyWith(color: AppColors.textMuted),
                 ),
               ],
@@ -190,24 +191,28 @@ class _CommandPaletteState extends State<CommandPalette> {
     return <Widget>[
       _Row(
         icon: Icons.view_kanban_rounded,
-        title: 'افتح المسار',
-        subtitle: 'شوف كل الوحدات على البورد',
+        title: tr('افتح المسار'),
+        subtitle: tr('شوف كل الوحدات على البورد'),
         onTap: () => Navigator.of(context).maybePop(),
-        trailing: 'المسار',
+        trailing: tr('المسار'),
       ),
       _Row(
         icon: Icons.groups_2_outlined,
-        title: 'العملاء اللي محتاجين متابعة',
-        subtitle: '${store.contacts.where((Contact c) => c.score < 65).length} عميل تحت 65 نقطة',
+        title: tr('العملاء اللي محتاجين متابعة'),
+        subtitle: isEnglish
+            ? '${store.contacts.where((Contact c) => c.score < 65).length} leads under 65 points'
+            : '${store.contacts.where((Contact c) => c.score < 65).length} عميل تحت 65 نقطة',
         onTap: () => Navigator.of(context).maybePop(),
-        trailing: 'العملاء',
+        trailing: tr('العملاء'),
       ),
       _Row(
         icon: Icons.auto_awesome_rounded,
-        title: 'المهام المتأخرة',
-        subtitle: '${store.tasks.where((t) => t.overdue).length} مهمة عدّى ميعادها',
+        title: tr('المهام المتأخرة'),
+        subtitle: isEnglish
+            ? '${store.tasks.where((t) => t.overdue).length} tasks past their due date'
+            : '${store.tasks.where((t) => t.overdue).length} مهمة عدّى ميعادها',
         onTap: () => Navigator.of(context).maybePop(),
-        trailing: 'المهام',
+        trailing: tr('المهام'),
       ),
     ];
   }
@@ -219,6 +224,11 @@ class _CommandPaletteState extends State<CommandPalette> {
   }
 
   static String _money(double v) {
+    if (isEnglish) {
+      if (v >= 1000000) return 'EGP ${(v / 1000000).toStringAsFixed(1)}M';
+      if (v >= 1000) return 'EGP ${(v / 1000).round()}K';
+      return 'EGP ${v.round()}';
+    }
     if (v >= 1000000) return '${(v / 1000000).toStringAsFixed(1)} مليون';
     if (v >= 1000) return '${(v / 1000).round()} ألف';
     return v.round().toString();

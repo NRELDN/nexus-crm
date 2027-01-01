@@ -22,6 +22,7 @@ import '../../design/widgets/glass_surface.dart';
 import '../../design/widgets/page_transitions.dart';
 import '../../design/widgets/primitives.dart';
 import '../../design/widgets/tilt_3d.dart';
+import '../../core/i18n/lang.dart';
 
 /// Contacts with a master/detail split on wide screens and a sheet on phones.
 class ContactsPage extends StatefulWidget {
@@ -35,10 +36,10 @@ class ContactsPage extends StatefulWidget {
 
 class _ContactsPageState extends State<ContactsPage> {
   late final TextEditingController _search = TextEditingController(text: widget.query);
-  String _stage = 'الكل';
+  String _stage = tr('الكل');
   String? _selectedId;
 
-  static List<String> _filters = <String>['الكل', 'استفسار', 'معاينة', 'تفاوض', 'حجز', 'عميل'];
+  static const List<String> _filters = <String>['الكل', 'استفسار', 'معاينة', 'تفاوض', 'حجز', 'عميل'];
 
   @override
   void didUpdateWidget(covariant ContactsPage oldWidget) {
@@ -58,7 +59,7 @@ class _ContactsPageState extends State<ContactsPage> {
   List<Contact> _visible(List<Contact> contacts) {
     final String query = _search.text.trim();
     return contacts.where((Contact c) {
-      final bool matchesStage = _stage == 'الكل' || c.stage == _stage;
+      final bool matchesStage = _stage == tr('الكل') || c.stage == _stage;
       final bool matchesQuery = query.isEmpty ||
           c.name.contains(query) ||
           c.company.contains(query) ||
@@ -81,7 +82,7 @@ class _ContactsPageState extends State<ContactsPage> {
       showGeneralDialog<void>(
         context: context,
         barrierDismissible: true,
-        barrierLabel: 'إغلاق',
+        barrierLabel: tr('إغلاق'),
         barrierColor: AppColors.bgDeep.withValues(alpha: 0.74),
         transitionDuration: Duration(milliseconds: 240),
         pageBuilder: (BuildContext ctx, Animation<double> a, Animation<double> b) {
@@ -105,7 +106,7 @@ class _ContactsPageState extends State<ContactsPage> {
                         if (!pageContext.mounted) return;
                         showUndoToast(
                           pageContext,
-                          message: 'اتحذف "${contact.name}"',
+                          message: isEnglish ? 'Deleted "${contact.name}"' : 'اتحذف "${contact.name}"',
                           onUndo: () => store.undoDelete(),
                         );
                       },
@@ -208,20 +209,20 @@ class _ContactsHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text('العملاء', style: AppText.displayLg),
+              Text(tr('العملاء'), style: AppText.displayLg),
               const SizedBox(height: 3),
-              Text('$total عميل · مشترين وبائعين ومستأجرين', style: AppText.bodyMd),
+              Text('$total ${tr('عميل · مشترين وبائعين ومستأجرين')}', style: AppText.bodyMd),
             ],
           ),
         ),
         if (!compact) ...<Widget>[
           GhostButton(
-            label: 'استيراد',
+            label: tr('استيراد'),
             icon: Icons.upload_file_rounded,
             onTap: () => _importLeads(context),
           ),
           const SizedBox(width: Gap.sm),
-          GradientButton(label: 'عميل جديد', icon: Icons.person_add_alt_1_rounded, onTap: () => addContactFlow(context)),
+          GradientButton(label: tr('عميل جديد'), icon: Icons.person_add_alt_1_rounded, onTap: () => addContactFlow(context)),
         ],
       ],
     );
@@ -262,7 +263,7 @@ class _ContactList extends StatelessWidget {
           children: <Widget>[
             Expanded(
               child: GlassTextField(
-                hint: 'ابحث بالاسم أو الشركة أو المدينة',
+                hint: tr('ابحث بالاسم أو الشركة أو المدينة'),
                 controller: query,
                 onChanged: onQuery,
               ),
@@ -305,7 +306,7 @@ class _ContactList extends StatelessWidget {
                       ),
                     ),
                     child: Text(
-                      filter,
+                      tr(filter),
                       style: AppText.label.copyWith(
                         fontSize: 12,
                         color: active ? AppColors.onAccent : AppColors.textSoft,
@@ -316,7 +317,7 @@ class _ContactList extends StatelessWidget {
                 ),
               );
               }),
-              const SizedBox(width: Gap.xs),
+              const SizedBox(width: Gap.md),
             ],
           ),
         ),
@@ -329,7 +330,7 @@ class _ContactList extends StatelessWidget {
               if (contacts.isEmpty)
                 Padding(
                   padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Text('مفيش نتايج مطابقة', style: AppText.bodyMd),
+                  child: Text(tr('مفيش نتايج مطابقة'), style: AppText.bodyMd),
                 ),
               ...contacts.map(
                 (Contact contact) => _ContactRow(
@@ -419,7 +420,7 @@ class _ContactRowState extends State<_ContactRow> {
                   ),
                 ),
               ],
-              StatusPill(label: contact.stage, color: stageColor, dense: true),
+              StatusPill(label: tr(contact.stage), color: stageColor, dense: true),
               const SizedBox(width: Gap.sm),
               if (MediaQuery.sizeOf(context).width >= 1000) ...<Widget>[
                 SizedBox(
@@ -445,7 +446,7 @@ class _ContactRowState extends State<_ContactRow> {
                     borderRadius: Radii.pillAll,
                     color: AppColors.rose.withValues(alpha: 0.16),
                   ),
-                  child: Text('غير مسند', style: AppText.label.copyWith(fontSize: 9, color: AppColors.rose)),
+                  child: Text(tr('غير مسند'), style: AppText.label.copyWith(fontSize: 9, color: AppColors.rose)),
                 ),
               const SizedBox(width: 4),
               Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.textMuted),
@@ -547,7 +548,7 @@ class ContactDetailCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'جاهزية الليد',
+                      tr('جاهزية الليد'),
                       style: AppText.label.copyWith(color: AppColors.textMuted, fontSize: 8.5),
                     ),
                   ],
@@ -566,22 +567,29 @@ class ContactDetailCard extends StatelessWidget {
             _InfoRow(icon: Icons.call_outlined, label: Ar.ltr(contact.phone)),
             _InfoRow(icon: Icons.alternate_email_rounded, label: contact.email),
             _InfoRow(icon: Icons.place_outlined, label: contact.city),
-            _InfoRow(icon: Icons.schedule_rounded, label: 'آخر تواصل ${Ar.ago(contact.lastTouch)}'),
+            _InfoRow(icon: Icons.schedule_rounded, label: '${tr('آخر تواصل')} ${Ar.ago(contact.lastTouch)}'),
             _InfoRow(
               icon: Icons.campaign_outlined,
-              label: 'المصدر: ${contact.source.isEmpty ? 'مش محدد' : contact.source}',
+              label: isEnglish
+                  ? 'Source: ${contact.source.isEmpty ? 'not set' : contact.source}'
+                  : 'المصدر: ${contact.source.isEmpty ? 'مش محدد' : contact.source}',
             ),
-            _InfoRow(icon: Icons.payments_outlined, label: 'الميزانية: ${contact.budgetLabel}'),
+            _InfoRow(
+              icon: Icons.payments_outlined,
+              label: '${tr('الميزانية')}: ${contact.budgetLabel(en: isEnglish)}',
+            ),
             _InfoRow(
               icon: Icons.map_outlined,
-              label: 'المنطقة: ${contact.area.isEmpty ? 'مش محددة' : contact.area}',
+              label: 'المنطقة: ${contact.area.isEmpty ? tr('مش محددة') : contact.area}',
             ),
-            _InfoRow(icon: Icons.flag_outlined, label: 'الأولوية: ${contact.priority}'),
+            _InfoRow(icon: Icons.flag_outlined, label: '${tr('الأولوية')}: ${contact.priority}'),
             _InfoRow(
               icon: Icons.event_available_outlined,
               label: contact.nextFollowUp == null
-                  ? 'المتابعة الجاية: مش محددة'
-                  : 'المتابعة الجاية: ${Ar.shortDate(contact.nextFollowUp!)}',
+                  ? '${tr('المتابعة الجاية')}: ${tr('مش محددة')}'
+                  : isEnglish
+                      ? 'Next follow-up: ${Ar.shortDate(contact.nextFollowUp!)}'
+                      : 'المتابعة الجاية: ${Ar.shortDate(contact.nextFollowUp!)}',
             ),
             Align(
               alignment: Alignment.centerLeft,
@@ -590,7 +598,7 @@ class ContactDetailCard extends StatelessWidget {
                   Pressable(
                     onTap: () => _editLead(context, contact),
                     child: Text(
-                      'تعديل بيانات الليد',
+                      tr('تعديل بيانات الليد'),
                       style: AppText.label.copyWith(color: AppColors.cyan, fontSize: 11),
                     ),
                   ),
@@ -598,7 +606,7 @@ class ContactDetailCard extends StatelessWidget {
                   Pressable(
                     onTap: () => addTaskFlow(context, leadName: contact.name),
                     child: Text(
-                      'تذكير متابعة',
+                      tr('تذكير متابعة'),
                       style: AppText.label.copyWith(color: AppColors.mint, fontSize: 11),
                     ),
                   ),
@@ -616,7 +624,7 @@ class ContactDetailCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text('قيمة الوحدة', style: AppText.bodySm),
+                  Text(tr('قيمة الوحدة'), style: AppText.bodySm),
                   const SizedBox(height: 3),
                   AnimatedCounter(
                     value: contact.value,
@@ -624,7 +632,7 @@ class ContactDetailCard extends StatelessWidget {
                     style: AppText.metricLg.copyWith(fontSize: 19),
                   ),
                   const SizedBox(height: 6),
-                  Text('المرحلة الحالية: ${contact.stage}', style: AppText.bodySm),
+                  Text('${tr('المرحلة الحالية')}: ${contact.stage}', style: AppText.bodySm),
                   const SizedBox(height: 8),
                   _StageRow(contact: contact),
                   const SizedBox(height: 8),
@@ -643,7 +651,7 @@ class ContactDetailCard extends StatelessWidget {
                             .withValues(alpha: 0.16),
                       ),
                       child: Text(
-                        'تفاعل ${insight.warmth}%',
+                        '${tr('تفاعل')} ${insight.warmth}%',
                         style: AppText.label.copyWith(fontSize: 10, color: AppColors.textSoft),
                       ),
                     ),
@@ -663,7 +671,7 @@ class ContactDetailCard extends StatelessWidget {
               children: <Widget>[
                 Expanded(
                   child: GradientButton(
-                    label: 'اتصال',
+                    label: tr('اتصال'),
                     icon: Icons.call_rounded,
                     onTap: () => dialNumber(contact.phone),
                   ),
@@ -671,7 +679,7 @@ class ContactDetailCard extends StatelessWidget {
                 const SizedBox(width: Gap.sm),
                 Expanded(
                   child: GhostButton(
-                    label: 'حذف',
+                    label: tr('حذف'),
                     icon: Icons.delete_outline_rounded,
                     onTap: onDelete ?? () => _deleteContact(context, contact),
                   ),
@@ -679,7 +687,7 @@ class ContactDetailCard extends StatelessWidget {
                 const SizedBox(width: Gap.sm),
                 Expanded(
                   child: GhostButton(
-                    label: 'ملاحظة',
+                    label: tr('ملاحظة'),
                     icon: Icons.edit_note_rounded,
                     onTap: () => _addNote(context, contact),
                   ),
@@ -688,7 +696,7 @@ class ContactDetailCard extends StatelessWidget {
             ),
             if (!compact) ...<Widget>[
               const SizedBox(height: Gap.md),
-              Text('ملاحظات', style: AppText.label),
+              Text(tr('ملاحظات'), style: AppText.label),
               const SizedBox(height: 6),
               Text(
                 'مهتم بشقة 2 غرف في بالم جاردنز. طلب معاينة يوم السبت الساعة 12، ومحتاج تفاصيل التمويل العقاري والقسط الشهري قبل ما يحجز.',
@@ -730,9 +738,9 @@ Future<void> _addNote(BuildContext context, Contact contact) async {
   final CrmStore store = CrmScope.of(context);
   final Map<String, String>? values = await showQuickForm(
     context,
-    title: 'ملاحظة على ${contact.name}',
-    fields: <QuickField>[QuickField(key: 'note', label: 'الملاحظة')],
-    submitLabel: 'احفظ الملاحظة',
+    title: isEnglish ? 'Note on ${contact.name}' : 'ملاحظة على ${contact.name}',
+    fields: <QuickField>[QuickField(key: 'note', label: tr('الملاحظة'))],
+    submitLabel: tr('احفظ الملاحظة'),
   );
   final String note = values?['note'] ?? '';
   if (note.isEmpty) return;
@@ -740,7 +748,10 @@ Future<void> _addNote(BuildContext context, Contact contact) async {
   if (!context.mounted) return;
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
-      content: Text('اتحفظت ملاحظة على ${contact.name}', style: AppText.bodyMd),
+      content: Text(
+        isEnglish ? 'Note saved on ${contact.name}' : 'اتحفظت ملاحظة على ${contact.name}',
+        style: AppText.bodyMd,
+      ),
       backgroundColor: AppColors.glassHigh,
       behavior: SnackBarBehavior.floating,
     ),
@@ -764,7 +775,9 @@ Future<void> _importLeads(BuildContext context) async {
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
       content: Text(
-        added == 0 ? 'الملف مفيهوش صفوف' : 'تم استيراد $added عميل',
+        added == 0
+            ? tr('الملف مفيهوش صفوف')
+            : (isEnglish ? 'Imported $added leads' : 'تم استيراد $added عميل'),
         style: AppText.bodyMd,
       ),
       backgroundColor: AppColors.glassHigh,
@@ -779,7 +792,7 @@ Future<void> _deleteContact(BuildContext context, Contact contact) async {
   if (!context.mounted) return;
   showUndoToast(
     context,
-    message: 'اتحذف "${contact.name}"',
+    message: isEnglish ? 'Deleted "${contact.name}"' : 'اتحذف "${contact.name}"',
     onUndo: () => store.undoDelete(),
   );
 }
@@ -808,7 +821,9 @@ class _OwnerRow extends StatelessWidget {
             Icon(Icons.badge_outlined, size: 13, color: AppColors.textMuted),
             const SizedBox(width: 4),
             Text(
-              owner == null ? 'مسؤول المتابعة: غير مسند' : 'مسؤول المتابعة: ${owner.name}',
+              owner == null
+                  ? (isEnglish ? 'Owner: unassigned' : 'مسؤول المتابعة: غير مسند')
+                  : (isEnglish ? 'Owner: ${owner.name}' : 'مسؤول المتابعة: ${owner.name}'),
               style: AppText.bodySm.copyWith(
                 fontSize: 11,
                 color: owner == null ? AppColors.rose : AppColors.textSoft,
@@ -850,7 +865,7 @@ class _OwnerRow extends StatelessWidget {
                     borderRadius: Radii.pillAll,
                     border: Border.all(color: AppColors.stroke),
                   ),
-                  child: Text('بدون', style: AppText.label.copyWith(fontSize: 10, color: AppColors.textMuted)),
+                  child: Text(tr('بدون'), style: AppText.label.copyWith(fontSize: 10, color: AppColors.textMuted)),
                 ),
               ),
             ],
@@ -868,35 +883,48 @@ class _LeadTimeline extends StatelessWidget {
 
   final String contactId;
 
-  static const Map<String, (IconData, String)> _kinds = <String, (IconData, String)>{
-    'contact.create': (Icons.person_add_alt_1_rounded, 'أنشأ الليد'),
-    'contact.note': (Icons.sticky_note_2_outlined, 'أضاف ملاحظة'),
-    'contact.assign': (Icons.swap_horiz_rounded, 'أسند الليد'),
-    'contact.stage': (Icons.trending_up_rounded, 'غيّر المرحلة'),
-    'contact.update': (Icons.edit_rounded, 'حدّث بيانات الليد'),
-    'contact.delete': (Icons.delete_outline_rounded, 'حذف الليد'),
+  static const Map<String, IconData> _kindIcons = <String, IconData>{
+    'contact.create': Icons.person_add_alt_1_rounded,
+    'contact.note': Icons.sticky_note_2_outlined,
+    'contact.assign': Icons.swap_horiz_rounded,
+    'contact.stage': Icons.trending_up_rounded,
+    'contact.update': Icons.edit_rounded,
+    'contact.delete': Icons.delete_outline_rounded,
+  };
+
+  static const Map<String, String> _kindLabels = <String, String>{
+    'contact.create': 'أنشأ الليد',
+    'contact.note': 'أضاف ملاحظة',
+    'contact.assign': 'أسند الليد',
+    'contact.stage': 'غيّر المرحلة',
+    'contact.update': 'حدّث بيانات الليد',
+    'contact.delete': 'حذف الليد',
   };
 
   String _label(ActivityRecord a) {
     final UserStore users = UserStore();
     // The API build sends the actor's name with the event; the device build
     // resolves it from the local user list.
-    final String who = a.whoName.isNotEmpty ? a.whoName : (users.byId(a.userId)?.name ?? 'مستخدم');
+    final String who = a.whoName.isNotEmpty ? a.whoName : (users.byId(a.userId)?.name ?? tr('مستخدم'));
     switch (a.kind) {
       case 'contact.note':
-        return 'أضاف $who ملاحظة: ${a.detail}';
+        return isEnglish
+            ? '$who added a note: ${a.detail}'
+            : 'أضاف $who ملاحظة: ${a.detail}';
       case 'contact.assign':
-        final String to = a.detail.isEmpty ? 'بدون مسؤول' : (users.byId(a.detail)?.name ?? 'مستخدم');
-        return '$who أسند الليد إلى $to';
+        final String to = a.detail.isEmpty ? tr('بدون مسؤول') : (users.byId(a.detail)?.name ?? tr('مستخدم'));
+        return isEnglish ? '$who assigned the lead to $to' : '$who أسند الليد إلى $to';
       case 'contact.stage':
         final List<String> parts = a.detail.split('|');
         final String to = parts.isEmpty ? '' : parts.first;
         final String from = parts.length > 1 ? parts[1] : '';
-        return '$who نقل المرحلة من $from إلى $to';
+        return isEnglish
+            ? '$who moved the stage from $from to $to'
+            : '$who نقل المرحلة من $from إلى $to';
       case 'contact.create':
-        return '$who أنشأ الليد';
+        return isEnglish ? '$who created the lead' : '$who أنشأ الليد';
       default:
-        return '$who حدّث بيانات الليد';
+        return isEnglish ? '$who updated the lead' : '$who حدّث بيانات الليد';
     }
   }
 
@@ -918,9 +946,9 @@ class _LeadTimeline extends StatelessWidget {
             children: <Widget>[
               Icon(Icons.history_rounded, size: 15, color: AppColors.textSoft),
               const SizedBox(width: 6),
-              Text('سجل الليد', style: AppText.titleMd.copyWith(fontSize: 12.5)),
+              Text(tr('سجل الليد'), style: AppText.titleMd.copyWith(fontSize: 12.5)),
               const Spacer(),
-              Text('${rows.length} حدث',
+              Text(isEnglish ? '${rows.length} events' : '${rows.length} حدث',
                   style: AppText.label.copyWith(color: AppColors.textMuted, fontSize: 10)),
             ],
           ),
@@ -932,7 +960,7 @@ class _LeadTimeline extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Icon(
-                    _kinds[a.kind]?.$1 ?? Icons.circle_outlined,
+                    _kindIcons[a.kind] ?? Icons.circle_outlined,
                     size: 14,
                     color: AppColors.cyan.withValues(alpha: 0.9),
                   ),
@@ -959,14 +987,14 @@ class _LeadTimeline extends StatelessWidget {
 Future<void> _editLead(BuildContext context, Contact contact) async {
   final Map<String, String>? values = await showQuickForm(
     context,
-    title: 'بيانات ${contact.name}',
+    title: isEnglish ? 'Details for ${contact.name}' : 'بيانات ${contact.name}',
     fields: <QuickField>[
-      QuickField(key: 'source', label: 'المصدر (فيسبوك/واتساب/توصية/موقع/مكالمة)'),
-      QuickField(key: 'budget_min', label: 'أقل ميزانية بالجنيه', numeric: true),
-      QuickField(key: 'budget_max', label: 'أعلى ميزانية بالجنيه', numeric: true),
-      QuickField(key: 'area', label: 'المنطقة المفضلة'),
-      QuickField(key: 'priority', label: 'الأولوية (عالي/متوسط/منخفض)'),
-      QuickField(key: 'follow_up', label: 'متابعة في (سنة-شهر-يوم)'),
+      QuickField(key: 'source', label: tr('المصدر (فيسبوك/واتساب/توصية/موقع/مكالمة)')),
+      QuickField(key: 'budget_min', label: tr('أقل ميزانية بالجنيه'), numeric: true),
+      QuickField(key: 'budget_max', label: tr('أعلى ميزانية بالجنيه'), numeric: true),
+      QuickField(key: 'area', label: tr('المنطقة المفضلة')),
+      QuickField(key: 'priority', label: tr('الأولوية (عالي/متوسط/منخفض)')),
+      QuickField(key: 'follow_up', label: tr('متابعة في (سنة-شهر-يوم)')),
     ],
     initial: <String, String>{
       'source': contact.source,
@@ -978,7 +1006,7 @@ Future<void> _editLead(BuildContext context, Contact contact) async {
           ? ''
           : '${contact.nextFollowUp!.year}-${contact.nextFollowUp!.month}-${contact.nextFollowUp!.day}',
     },
-    submitLabel: 'احفظ',
+    submitLabel: tr('احفظ'),
   );
   if (values == null || !context.mounted) return;
   await CrmScope.of(context).updateContact(
@@ -987,7 +1015,7 @@ Future<void> _editLead(BuildContext context, Contact contact) async {
     budgetMin: double.tryParse(values['budget_min'] ?? '') ?? 0,
     budgetMax: double.tryParse(values['budget_max'] ?? '') ?? 0,
     area: (values['area'] ?? '').trim(),
-    priority: (values['priority'] ?? '').trim().isEmpty ? 'متوسط' : values['priority']!.trim(),
+    priority: (values['priority'] ?? '').trim().isEmpty ? tr('متوسط') : values['priority']!.trim(),
     nextFollowUp: DateTime.tryParse(values['follow_up'] ?? ''),
   );
 }

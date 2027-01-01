@@ -7,6 +7,7 @@ import '../../data/api/api_client.dart';
 import '../../design/widgets/glass_field.dart';
 import '../../design/widgets/glass_surface.dart';
 import '../../design/widgets/primitives.dart';
+import '../../core/i18n/lang.dart';
 
 /// The door into the CRM. Same glass language as the rest of the app: one card,
 /// two fields, one button, and the server's own Arabic error text when it says no.
@@ -38,7 +39,7 @@ class _LoginPageState extends State<LoginPage> {
     final String email = _email.text.trim();
     final String password = _password.text;
     if (email.isEmpty || password.isEmpty) {
-      setState(() => _error = 'اكتب الإيميل والباسورد');
+      setState(() => _error = tr('اكتب الإيميل والباسورد'));
       return;
     }
     setState(() {
@@ -51,7 +52,7 @@ class _LoginPageState extends State<LoginPage> {
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'مش قادر أوصل للسيرفر');
+      if (mounted) setState(() => _error = tr('مش قادر أوصل للسيرفر'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -98,7 +99,7 @@ class _LoginPageState extends State<LoginPage> {
                             ],
                           ),
                           child: Text(
-                            'ن',
+                            tr('ن'),
                             style: TextStyle(
                               fontFamily: AppText.display,
                               fontSize: 30,
@@ -110,13 +111,13 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       const SizedBox(height: Gap.md),
                       Text(
-                        'نيكسوس CRM',
+                        tr('نيكسوس CRM'),
                         textAlign: TextAlign.center,
                         style: AppText.displayLg,
                       ),
                       const SizedBox(height: Gap.xs),
                       Text(
-                        'عملاء ومبيعات فريق نيكسوس في مكان واحد',
+                        tr('عملاء ومبيعات فريق نيكسوس في مكان واحد'),
                         textAlign: TextAlign.center,
                         style: AppText.bodySm.copyWith(color: AppColors.textMuted),
                       ),
@@ -152,9 +153,9 @@ class _LoginPageState extends State<LoginPage> {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: <Widget>[
-                                      Text('تسجيل الدخول', style: AppText.titleMd),
+                                      Text(tr('تسجيل الدخول'), style: AppText.titleMd),
                                       Text(
-                                        'بالإيميل والباسورد اللي الأدمن عملهولك',
+                                        tr('بالإيميل والباسورد اللي الأدمن عملهولك'),
                                         style: AppText.label.copyWith(
                                           color: AppColors.textMuted,
                                           fontSize: 10.5,
@@ -170,7 +171,7 @@ class _LoginPageState extends State<LoginPage> {
                               height: 56,
                               child: _Field(
                                 controller: _email,
-                                hint: 'الإيميل',
+                                hint: tr('الإيميل'),
                                 icon: Icons.alternate_email_rounded,
                                 numeric: false,
                               ),
@@ -180,7 +181,7 @@ class _LoginPageState extends State<LoginPage> {
                               height: 56,
                               child: _Field(
                                 controller: _password,
-                                hint: 'الباسورد',
+                                hint: tr('الباسورد'),
                                 icon: Icons.lock_outline_rounded,
                                 obscure: true,
                                 onSubmitted: (_) => _submit(),
@@ -225,7 +226,7 @@ class _LoginPageState extends State<LoginPage> {
                             SizedBox(
                               height: 52,
                               child: GradientButton(
-                                label: _busy ? 'بيدخل…' : 'دخول',
+                                label: _busy ? tr('بيدخل…') : tr('دخول'),
                                 icon: Icons.login_rounded,
                                 onTap: _busy ? null : _submit,
                               ),
@@ -235,7 +236,7 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       const SizedBox(height: Gap.md),
                       Text(
-                        'محتاج حساب؟ كلّم أدمن الفريق.',
+                        tr('محتاج حساب؟ كلّم أدمن الفريق.'),
                         textAlign: TextAlign.center,
                         style: AppText.label.copyWith(color: AppColors.textSoft, fontSize: 10.5),
                       ),

@@ -1,14 +1,29 @@
+import '../i18n/lang.dart';
+
 /// Arabic formatting helpers. Dates and money are formatted by hand so the
 /// client never depends on locale data being downloaded at runtime.
 abstract final class Ar {
-  static List<String> months = <String>[
+  static const List<String> _monthsAr = <String>[
     'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
     'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
   ];
 
-  static List<String> weekdays = <String>[
+  static const List<String> _monthsEn = <String>[
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+
+  static const List<String> _weekdaysAr = <String>[
     'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد',
   ];
+
+  static const List<String> _weekdaysEn = <String>[
+    'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday',
+  ];
+
+  static List<String> get months => isEnglish ? _monthsEn : _monthsAr;
+
+  static List<String> get weekdays => isEnglish ? _weekdaysEn : _weekdaysAr;
 
   static String weekday(DateTime d) => weekdays[d.weekday - 1];
 
@@ -36,15 +51,23 @@ abstract final class Ar {
   static String compact(num value) {
     final double abs = value.abs().toDouble();
     final String sign = value < 0 ? '-' : '';
+    if (isEnglish) {
+      if (abs >= 1000000000) return '$sign${(abs / 1000000000).toStringAsFixed(2)}B';
+      if (abs >= 1000000) return '$sign${(abs / 1000000).toStringAsFixed(2)}M';
+      if (abs >= 1000) return '$sign${(abs / 1000).toStringAsFixed(1)}K';
+      return '$sign${abs.round()}';
+    }
     if (abs >= 1000000000) return '$sign${(abs / 1000000000).toStringAsFixed(2)} مليار';
     if (abs >= 1000000) return '$sign${(abs / 1000000).toStringAsFixed(2)} مليون';
     if (abs >= 1000) return '$sign${(abs / 1000).toStringAsFixed(1)} ألف';
     return '$sign${abs.round()}';
   }
 
-  static String money(num value) => '${thousands(value)} ج.م';
+  static String money(num value) =>
+      isEnglish ? 'EGP ${thousands(value)}' : '${thousands(value)} ج.م';
 
-  static String compactMoney(num value) => '${compact(value)} ج.م';
+  static String compactMoney(num value) =>
+      isEnglish ? 'EGP ${compact(value)}' : '${compact(value)} ج.م';
 
   static String percent(num value, {int digits = 1}) =>
       '${value.toStringAsFixed(digits)}%';
@@ -71,10 +94,24 @@ abstract final class Ar {
     return '$n $many';
   }
 
-  /// "قبل 3 ساعات" / "أمس" / "الآن"
+  /// "قبل 3 ساعات" / "أمس" / "الآن" - and "3 hours ago" / "yesterday" in English.
   static String ago(DateTime time, {DateTime? now}) {
     final DateTime ref = now ?? DateTime.now();
     final Duration diff = ref.difference(time);
+    if (isEnglish) {
+      if (diff.inMinutes < 2) return 'just now';
+      if (diff.inMinutes < 60) {
+        return '${diff.inMinutes} ${diff.inMinutes == 1 ? 'minute' : 'minutes'} ago';
+      }
+      if (diff.inHours < 24) {
+        return '${diff.inHours} ${diff.inHours == 1 ? 'hour' : 'hours'} ago';
+      }
+      if (diff.inDays == 1) return 'yesterday';
+      if (diff.inDays < 7) {
+        return '${diff.inDays} ${diff.inDays == 1 ? 'day' : 'days'} ago';
+      }
+      return shortDate(time);
+    }
     if (diff.inMinutes < 2) return 'الآن';
     if (diff.inMinutes < 60) {
       return 'قبل ${count(diff.inMinutes, one: 'دقيقة واحدة', two: 'دقيقتين', few: 'دقائق', many: 'دقيقة')}';
@@ -95,6 +132,14 @@ abstract final class Ar {
     final DateTime today = DateTime(ref.year, ref.month, ref.day);
     final DateTime day = DateTime(time.year, time.month, time.day);
     final int diff = day.difference(today).inDays;
+    if (isEnglish) {
+      if (diff == 0) return 'today ${clock(time)}';
+      if (diff == 1) return 'tomorrow ${clock(time)}';
+      if (diff == -1) return 'yesterday ${clock(time)}';
+      if (diff < 0) return '${diff.abs()} ${diff.abs() == 1 ? 'day' : 'days'} overdue';
+      if (diff < 7) return 'in $diff ${diff == 1 ? 'day' : 'days'}';
+      return shortDate(time);
+    }
     if (diff == 0) return 'اليوم ${clock(time)}';
     if (diff == 1) return 'غداً ${clock(time)}';
     if (diff == -1) return 'أمس ${clock(time)}';

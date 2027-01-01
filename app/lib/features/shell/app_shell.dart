@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/state/crm_store.dart';
+import '../../core/i18n/lang.dart';
 import '../../data/models/app_user.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
@@ -44,6 +45,8 @@ class AppShell extends StatefulWidget {
     this.onOpenUsers,
     this.light = false,
     this.onToggleTheme,
+    this.lang = AppLang.ar,
+    this.onToggleLang,
     this.onOpenNotifications,
   });
 
@@ -53,6 +56,8 @@ class AppShell extends StatefulWidget {
   final VoidCallback? onOpenUsers;
   final bool light;
   final VoidCallback? onToggleTheme;
+  final AppLang lang;
+  final VoidCallback? onToggleLang;
   final VoidCallback? onOpenNotifications;
 
   @override
@@ -72,7 +77,8 @@ class _AppShellState extends State<AppShell> {
   /// The tabs this account is allowed to see. The admin's permission set is the
   /// only thing that decides it, so taking a permission away removes the tab
   /// instead of showing a screen that answers 403.
-  late final List<_TabDef> _tabs = _tabsFor(widget.user);
+  // Rebuilt on every frame: the labels follow the language switch.
+  List<_TabDef> get _tabs => _tabsFor(widget.user);
 
   List<_TabDef> _tabsFor(AppUser? user) {
     final List<_TabDef> tabs = <_TabDef>[];
@@ -81,7 +87,7 @@ class _AppShellState extends State<AppShell> {
         key: 'dashboard',
         icon: Icons.space_dashboard_outlined,
         activeIcon: Icons.space_dashboard_rounded,
-        label: 'الرئيسية',
+        label: tr('الرئيسية'),
         build: () => DashboardPage(userName: (user?.name ?? '').split(' ').first),
       ));
     }
@@ -90,7 +96,7 @@ class _AppShellState extends State<AppShell> {
         key: 'pipeline',
         icon: Icons.view_kanban_outlined,
         activeIcon: Icons.view_kanban_rounded,
-        label: 'المسار',
+        label: tr('المسار'),
         build: () => PipelinePage(),
       ));
     }
@@ -98,14 +104,14 @@ class _AppShellState extends State<AppShell> {
       key: 'contacts',
       icon: Icons.people_alt_outlined,
       activeIcon: Icons.people_alt_rounded,
-      label: 'العملاء',
+      label: tr('العملاء'),
       build: () => ContactsPage(query: _query),
     ));
     tabs.add(_TabDef(
       key: 'tasks',
       icon: Icons.checklist_outlined,
       activeIcon: Icons.checklist_rounded,
-      label: 'المهام',
+      label: tr('المهام'),
       build: () => TasksPage(),
     ));
     return tabs;
@@ -177,6 +183,8 @@ class _AppShellState extends State<AppShell> {
                   compact: !tablet,
                   light: widget.light,
                   onToggleTheme: widget.onToggleTheme,
+                  lang: widget.lang,
+                  onToggleLang: widget.onToggleLang,
                   onOpenNotifications: _openNotifications,
                 ),
                 Expanded(
@@ -229,9 +237,9 @@ class _AppShellState extends State<AppShell> {
                       const SizedBox(width: 7),
                       Text(
                         switch (_fabPermission) {
-                          'leads.create' => 'عميل جديد',
-                          'tasks.create' => 'تذكير جديد',
-                          _ => 'وحدة جديدة',
+                          'leads.create' => tr('عميل جديد'),
+                          'tasks.create' => tr('تذكير جديد'),
+                          _ => tr('وحدة جديدة'),
                         },
                         style: AppText.label.copyWith(
                           color: AppColors.onAccent,
@@ -309,7 +317,7 @@ class _Rail extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text('هدف مبيعات الربع', style: AppText.bodySm),
+                  Text(tr('هدف مبيعات الربع'), style: AppText.bodySm),
                   const SizedBox(height: 6),
                   AnimatedCounter(
                     value: store.wonValue,
@@ -359,7 +367,7 @@ class _BrandBlock extends StatelessWidget {
           ),
           alignment: Alignment.center,
           child: Text(
-            'ن',
+            tr('ن'),
             style: TextStyle(
               fontFamily: AppText.display,
               fontSize: 20,
@@ -372,7 +380,7 @@ class _BrandBlock extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('نيكسوس', style: AppText.titleMd.copyWith(fontSize: 16, color: AppColors.text)),
+            Text(tr('نيكسوس'), style: AppText.titleMd.copyWith(fontSize: 16, color: AppColors.text)),
             Text('CRM', style: AppText.monoSm.copyWith(color: AppColors.textSoft, letterSpacing: 2)),
           ],
         ),
@@ -393,6 +401,8 @@ class _TopBar extends StatelessWidget {
     required this.compact,
     required this.light,
     required this.onToggleTheme,
+    required this.lang,
+    required this.onToggleLang,
     this.onOpenNotifications,
   });
 
@@ -406,6 +416,8 @@ class _TopBar extends StatelessWidget {
   final bool compact;
   final bool light;
   final VoidCallback? onToggleTheme;
+  final AppLang lang;
+  final VoidCallback? onToggleLang;
   final VoidCallback? onOpenNotifications;
 
   @override
@@ -436,7 +448,7 @@ class _TopBar extends StatelessWidget {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'دوّر أو نفّذ… وحدات فوق 5 مليون في الشيخ زايد',
+                              tr('دوّر أو نفّذ… وحدات فوق 5 مليون في الشيخ زايد'),
                               style: AppText.bodySm.copyWith(color: AppColors.textMuted),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -463,10 +475,10 @@ class _TopBar extends StatelessWidget {
           if (!compact) ...<Widget>[
             Row(
               children: <Widget>[
-                SpringSwitch(value: live, onChanged: onLiveChanged, label: 'تحديث مباشر'),
+                SpringSwitch(value: live, onChanged: onLiveChanged, label: tr('تحديث مباشر')),
                 const SizedBox(width: 8),
                 Text(
-                  live ? 'مباشر' : 'متوقف',
+                  live ? tr('مباشر') : tr('متوقف'),
                   style: AppText.bodySm.copyWith(
                     color: live ? AppColors.mint : AppColors.textMuted,
                     fontWeight: FontWeight.w600,
@@ -489,6 +501,30 @@ class _TopBar extends StatelessWidget {
           _IconAction(
             icon: light ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
             onTap: onToggleTheme ?? () {},
+          ),
+          const SizedBox(width: 8),
+          // Arabic and English, one tap apart. The pill shows the language you
+          // would switch to, which is how every bilingual app labels it.
+          Pressable(
+            onTap: onToggleLang ?? () {},
+            child: Container(
+              height: 34,
+              padding: EdgeInsets.symmetric(horizontal: 10),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: Radii.pillAll,
+                color: AppColors.fill,
+                border: Border.all(color: AppColors.strokeStrong),
+              ),
+              child: Text(
+                lang == AppLang.en ? 'ع' : 'EN',
+                style: AppText.label.copyWith(
+                  color: AppColors.textSoft,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 11,
+                ),
+              ),
+            ),
           ),
           const SizedBox(width: 12),
           _UserMenu(user: user, onSignOut: onSignOut, onOpenUsers: onOpenUsers),
@@ -567,7 +603,7 @@ class _UserMenu extends StatelessWidget {
     return Pressable(
       onTap: () => _openAccountSheet(context, admin: admin),
       child: AvatarBadge(
-        initials: (user?.name ?? 'نور').characters.first,
+        initials: (user?.name ?? tr('نور')).characters.first,
         size: 38,
         seed: (user?.id ?? 'nour').hashCode,
       ),
@@ -580,7 +616,7 @@ class _UserMenu extends StatelessWidget {
     return showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
-      barrierLabel: 'إغلاق',
+      barrierLabel: tr('إغلاق'),
       barrierColor: AppColors.bgDeep.withValues(alpha: 0.7),
       transitionDuration: const Duration(milliseconds: 200),
       pageBuilder: (BuildContext context, Animation<double> a, Animation<double> b) {
@@ -600,7 +636,7 @@ class _UserMenu extends StatelessWidget {
                     Row(
                       children: <Widget>[
                         AvatarBadge(
-                          initials: (user?.name ?? 'نور').characters.first,
+                          initials: (user?.name ?? tr('نور')).characters.first,
                           size: 40,
                           seed: (user?.id ?? 'nour').hashCode,
                         ),
@@ -609,10 +645,10 @@ class _UserMenu extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
-                              Text(user?.name ?? 'نور الدين',
+                              Text(user?.name ?? tr('نور الدين'),
                                   style: AppText.titleMd.copyWith(fontSize: 14)),
                               Text(
-                                '${user?.roleLabel ?? 'أدمن'} · @${user?.username ?? 'nour'}',
+                                '${user?.roleLabel(en: isEnglish) ?? tr('أدمن')} · @${user?.username ?? 'nour'}',
                                 style: AppText.label
                                     .copyWith(color: AppColors.textMuted, fontSize: 10.5),
                               ),
@@ -639,7 +675,7 @@ class _UserMenu extends StatelessWidget {
                     if (admin)
                       _SheetAction(
                         icon: Icons.groups_rounded,
-                        label: 'المستخدمين',
+                        label: tr('المستخدمين'),
                         onTap: () {
                           Navigator.of(context).maybePop();
                           onOpenUsers?.call();
@@ -647,7 +683,7 @@ class _UserMenu extends StatelessWidget {
                       ),
                     _SheetAction(
                       icon: Icons.logout_rounded,
-                      label: 'تسجيل الخروج',
+                      label: tr('تسجيل الخروج'),
                       danger: true,
                       onTap: () {
                         Navigator.of(context).maybePop();

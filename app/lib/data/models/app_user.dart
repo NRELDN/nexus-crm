@@ -54,8 +54,12 @@ class AppUser {
   /// the user list. Kept as its own role so the two never collapse.
   bool get isManager => role == 'manager';
 
-  /// The word the screens show for this role.
-  String get roleLabel => isAdmin ? 'أدمن' : (isManager ? 'مدير' : 'سيلز');
+  /// The word the screens show for this role. The caller passes the active
+  /// language in so this model stays free of Flutter imports.
+  String roleLabel({bool en = false}) {
+    if (en) return isAdmin ? 'Admin' : (isManager ? 'Manager' : 'Sales');
+    return isAdmin ? 'أدمن' : (isManager ? 'مدير' : 'سيلز');
+  }
 
   AppUser copyWith({
     String? name,

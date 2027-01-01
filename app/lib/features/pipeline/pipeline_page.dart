@@ -16,6 +16,7 @@ import '../../design/widgets/glass_surface.dart';
 import '../../design/widgets/page_transitions.dart';
 import '../../design/widgets/primitives.dart';
 import '../../design/widgets/tilt_3d.dart';
+import '../../core/i18n/lang.dart';
 
 /// Kanban board. Cards are dragged between columns and the store updates
 /// optimistically, so the drop lands instantly and rolls back on failure.
@@ -69,11 +70,11 @@ class _PipelinePageState extends State<PipelinePage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text('مسار البيع', style: AppText.displayLg),
+                          Text(tr('مسار البيع'), style: AppText.displayLg),
                           const SizedBox(height: 3),
                           Row(
                             children: <Widget>[
-                              Text('قيمة الوحدات المفتوحة ', style: AppText.bodyMd),
+                              Text(tr('قيمة الوحدات المفتوحة '), style: AppText.bodyMd),
                               AnimatedCounter(
                                 value: store.openPipelineValue,
                                 format: (double v) => Ar.compactMoney(v),
@@ -85,7 +86,7 @@ class _PipelinePageState extends State<PipelinePage> {
                       ),
                     ),
                     if (!compact) ...<Widget>[
-                      GradientButton(label: 'وحدة جديدة', icon: Icons.add_rounded, onTap: () => addUnitFlow(context)),
+                      GradientButton(label: tr('وحدة جديدة'), icon: Icons.add_rounded, onTap: () => addUnitFlow(context)),
                     ],
                   ],
                 ),
@@ -198,9 +199,11 @@ class _StageColumn extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text(stage.name, style: AppText.titleMd),
+                          Text(tr(stage.name), style: AppText.titleMd),
                           Text(
-                            '${deals.length} وحدات · ${Ar.compactMoney(total)}',
+                            isEnglish
+                                ? '${deals.length} units · ${Ar.compactMoney(total)}'
+                                : '${deals.length} وحدات · ${Ar.compactMoney(total)}',
                             style: AppText.bodySm.copyWith(fontSize: 10.5),
                           ),
                         ],
@@ -222,7 +225,7 @@ class _StageColumn extends StatelessWidget {
                   fillOpacity: 0.28,
                   padding: EdgeInsets.symmetric(vertical: 26),
                   child: Center(
-                    child: Text('اسحب وحدة هنا', style: AppText.bodySm),
+                    child: Text(tr('اسحب وحدة هنا'), style: AppText.bodySm),
                   ),
                 ),
             ],
@@ -357,7 +360,9 @@ class _DealCard extends StatelessWidget {
                 Icon(Icons.schedule_rounded, size: 11, color: AppColors.textMuted),
                 const SizedBox(width: 3),
                 Text(
-                  stageIndex == 4 ? 'مقفولة' : '${deal.daysInStage} يوم',
+                  stageIndex == 4
+                      ? tr('مقفولة')
+                      : (isEnglish ? '${deal.daysInStage}d' : '${deal.daysInStage} يوم'),
                   style: AppText.bodySm.copyWith(fontSize: 10.5),
                 ),
                 const SizedBox(width: 6),
@@ -404,14 +409,14 @@ Future<void> _editUnit(BuildContext context, Deal deal) async {
   final CrmStore store = CrmScope.of(context);
   final Map<String, String>? values = await showQuickForm(
     context,
-    title: 'تعديل الوحدة',
+    title: tr('تعديل الوحدة'),
     fields: <QuickField>[
-      QuickField(key: 'title', label: 'اسم الوحدة'),
-      QuickField(key: 'value', label: 'السعر بالجنيه'),
+      QuickField(key: 'title', label: tr('اسم الوحدة')),
+      QuickField(key: 'value', label: tr('السعر بالجنيه')),
     ],
-    submitLabel: 'احفظ',
+    submitLabel: tr('احفظ'),
     initial: <String, String>{'title': deal.title, 'value': deal.value.round().toString()},
-    deleteLabel: 'احذف الوحدة',
+    deleteLabel: tr('احذف الوحدة'),
   );
   if (values == null) return;
   if (values['__delete'] == '1') {
@@ -419,7 +424,7 @@ Future<void> _editUnit(BuildContext context, Deal deal) async {
     if (!context.mounted) return;
     showUndoToast(
       context,
-      message: 'اتحذفت "${deal.title}"',
+      message: isEnglish ? 'Deleted "${deal.title}"' : 'اتحذفت "${deal.title}"',
       onUndo: () => store.undoDelete(),
     );
     return;

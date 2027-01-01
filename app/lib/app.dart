@@ -1,5 +1,8 @@
 import 'dart:async';
 
+// ignore_for_file: avoid_web_libraries_in_flutter
+import 'dart:html' as html;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -8,6 +11,7 @@ import 'core/theme/app_colors.dart';
 import 'core/theme/app_spacing.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_store.dart';
+import 'core/i18n/lang.dart';
 import 'core/theme/app_typography.dart';
 import 'data/api/api_client.dart';
 import 'data/api/endpoints.dart';
@@ -65,6 +69,7 @@ class _NexusCrmAppState extends State<NexusCrmApp> {
       Uri.base.fragment == '/users' ||
       Uri.base.path.endsWith('/users');
   bool _light = false;
+  AppLang _lang = AppLang.ar;
   bool _apiMode = Uri.base.queryParameters['login'] == '1';
   bool _booting = true;
 
@@ -79,6 +84,8 @@ class _NexusCrmAppState extends State<NexusCrmApp> {
     }
     _light = ThemeStore.read(_user?.id);
     AppColors.apply(_light);
+    _lang = LangStore.read(_user?.id);
+    appLang.value = _lang;
     _store = CrmStore(buildLocalRepository(user: _user))..load();
     // Under a second, then it gets out of the way. Tapping anywhere skips it.
     Timer(Duration(milliseconds: 720), () {
@@ -93,6 +100,8 @@ class _NexusCrmAppState extends State<NexusCrmApp> {
       _user = user;
       _light = ThemeStore.read(user.id);
       AppColors.apply(_light);
+      _lang = LangStore.read(user.id);
+      appLang.value = _lang;
       _store = CrmStore(buildLocalRepository(user: user))..load();
     });
     previous.dispose();
@@ -108,6 +117,8 @@ class _NexusCrmAppState extends State<NexusCrmApp> {
       _user = null;
       _light = ThemeStore.read(null);
       AppColors.apply(_light);
+      _lang = LangStore.read(null);
+      appLang.value = _lang;
       _store = CrmStore(buildLocalRepository())..load();
       // In the API build, signing out lands back on the server's own login.
       _apiMode = _remoteOnly;
@@ -124,12 +135,21 @@ class _NexusCrmAppState extends State<NexusCrmApp> {
     ThemeStore.write(_user?.id, _light);
   }
 
+  /// Arabic and English, remembered per user like the theme.
+  void _toggleLang() {
+    setState(() {
+      _lang = _lang == AppLang.en ? AppLang.ar : AppLang.en;
+      appLang.value = _lang;
+    });
+    LangStore.write(_user?.id, _lang);
+  }
+
   /// After the API accepts the email and password: identify the user from
   /// /me, then swap the whole store over to the server repository.
   Future<void> _onSignedIn() async {
     AppUser user = AppUser(
       id: 'api',
-      name: 'مستخدم النظام',
+      name: tr('مستخدم النظام'),
       username: '',
       pin: '',
       role: 'admin',
@@ -142,7 +162,7 @@ class _NexusCrmAppState extends State<NexusCrmApp> {
       final String email = (row['email'] as String?) ?? '';
       user = AppUser(
         id: '${row['id']}',
-        name: name.isEmpty ? 'مستخدم النظام' : name,
+        name: name.isEmpty ? tr('مستخدم النظام') : name,
         username: email,
         pin: '',
         role: (row['role'] as String?) == 'admin' ? 'admin' : 'sales',
@@ -169,6 +189,8 @@ class _NexusCrmAppState extends State<NexusCrmApp> {
       _apiMode = false;
       _light = ThemeStore.read(user.id);
       AppColors.apply(_light);
+      _lang = LangStore.read(user.id);
+      appLang.value = _lang;
       _store = CrmStore(buildRemoteRepository(_api))..load();
     });
     previous.dispose();
@@ -185,11 +207,11 @@ class _NexusCrmAppState extends State<NexusCrmApp> {
     return CrmScope(
       store: _store,
       child: MaterialApp(
-        title: 'نيكسوس CRM',
+        title: _lang == AppLang.en ? 'Nexus CRM' : 'نيكسوس CRM',
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(),
-        locale: Locale('ar', 'EG'),
-        supportedLocales: <Locale>[Locale('ar', 'EG'), Locale('en')],
+        locale: _lang == AppLang.en ? const Locale('en') : const Locale('ar', 'EG'),
+        supportedLocales: const <Locale>[Locale('ar', 'EG'), Locale('en')],
         // Without these the app has no MaterialLocalizations for 'ar', and a
         // real text field fails on its first tap.
         localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
@@ -199,7 +221,7 @@ class _NexusCrmAppState extends State<NexusCrmApp> {
         ],
         builder: (BuildContext context, Widget? child) {
           return Directionality(
-            textDirection: TextDirection.rtl,
+            textDirection: appDirection,
             // Belt and braces: no text in this app is ever underlined.
             child: DefaultTextStyle(
               style: TextStyle(decoration: TextDecoration.none),
@@ -207,7 +229,14 @@ class _NexusCrmAppState extends State<NexusCrmApp> {
             ),
           );
         },
+        // Keyed on the language: flipping it rebuilds the routed tree from the
+        // top, so the direction and every layout that depends on it are new
+        // rather than patched in place.
+        // Keyed on the language: flipping it rebuilds the screen tree from the
+        // top, so the direction and every layout that depends on it are new
+        // rather than patched in place.
         home: AuroraBackground(
+          key: ValueKey<AppLang>(_lang),
           child: Scaffold(
             backgroundColor: Colors.transparent,
             resizeToAvoidBottomInset: true,
@@ -225,6 +254,8 @@ class _NexusCrmAppState extends State<NexusCrmApp> {
                   onOpenUsers: () => setState(() => _showUsers = true),
                   light: _light,
                   onToggleTheme: _toggleTheme,
+                  lang: _lang,
+                  onToggleLang: _toggleLang,
                 ),
               // The team screen is for whoever may manage users; the QA URL
               // (?users=1) obeys the same rule as the menu entry.
@@ -261,6 +292,8 @@ class _Root extends StatelessWidget {
     required this.onOpenUsers,
     required this.light,
     required this.onToggleTheme,
+    required this.lang,
+    required this.onToggleLang,
   });
 
   final int initialIndex;
@@ -269,19 +302,26 @@ class _Root extends StatelessWidget {
   final VoidCallback onOpenUsers;
   final bool light;
   final VoidCallback onToggleTheme;
+  final AppLang lang;
+  final VoidCallback onToggleLang;
 
   @override
   Widget build(BuildContext context) {
     final CrmStore store = CrmScope.of(context);
     if (store.loading) return _Splash();
     if (store.error != null) return _ErrorState(message: store.error!, onRetry: store.load);
-    return AppShell(
+    return Directionality(
+      textDirection: appDirection,
+      child: AppShell(
       initialIndex: initialIndex,
       user: user,
       onSignOut: onSignOut,
       onOpenUsers: onOpenUsers,
       light: light,
       onToggleTheme: onToggleTheme,
+      lang: lang,
+      onToggleLang: onToggleLang,
+      ),
     );
   }
 }
@@ -323,7 +363,7 @@ class _Splash extends StatelessWidget {
           const SizedBox(height: Gap.lg),
           const ProgressRing(value: 0.75, size: 34, thickness: 3),
           const SizedBox(height: Gap.md),
-          Text('بنجهّز بيانات الحساب', style: AppText.bodyMd),
+          Text(tr('بنجهّز بيانات الحساب'), style: AppText.bodyMd),
         ],
       ),
     );
@@ -347,11 +387,11 @@ class _ErrorState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text('مش قادر أجيب البيانات', style: AppText.titleLg),
+              Text(tr('مش قادر أجيب البيانات'), style: AppText.titleLg),
               const SizedBox(height: 6),
               Text(message, style: AppText.bodySm),
               const SizedBox(height: Gap.md),
-              GradientButton(label: 'حاول تاني', icon: Icons.refresh_rounded, onTap: () => onRetry()),
+              GradientButton(label: tr('حاول تاني'), icon: Icons.refresh_rounded, onTap: () => onRetry()),
             ],
           ),
         ),
@@ -399,9 +439,9 @@ class _BootOverlay extends StatelessWidget {
               ),
             ),
             const SizedBox(height: Gap.md),
-            Text('نيكسوس CRM', style: AppText.titleMd),
+            Text(isEnglish ? 'Nexus CRM' : 'نيكسوس CRM', style: AppText.titleMd),
             const SizedBox(height: 4),
-            Text('بنجهّز مساحة العمل', style: AppText.bodySm),
+            Text(tr('بنجهّز مساحة العمل'), style: AppText.bodySm),
           ],
         ),
       ),

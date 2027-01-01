@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/formatting/ar.dart';
+import '../../core/i18n/lang.dart';
+import '../../core/i18n/strings.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
@@ -15,7 +17,7 @@ Future<void> showNotificationsSheet(BuildContext context, AppUser? user) {
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'إغلاق',
+    barrierLabel: tr('إغلاق'),
     barrierColor: AppColors.bgDeep.withValues(alpha: 0.72),
     transitionDuration: Duration(milliseconds: 200),
     pageBuilder: (BuildContext context, Animation<double> a, Animation<double> b) {
@@ -83,11 +85,11 @@ class _NotificationsBodyState extends State<_NotificationsBody> {
       children: <Widget>[
         Row(
           children: <Widget>[
-            Expanded(child: Text('الإشعارات', style: AppText.titleLg)),
+            Expanded(child: Text(tr('الإشعارات'), style: AppText.titleLg)),
             if (_rows.any((AppNotification n) => !n.read))
               Pressable(
                 onTap: _markAllRead,
-                child: Text('اقرأ الكل',
+                child: Text(tr('اقرأ الكل'),
                     style: AppText.label.copyWith(color: AppColors.cyan, fontSize: 11)),
               ),
             const SizedBox(width: Gap.sm),
@@ -116,7 +118,7 @@ class _NotificationsBodyState extends State<_NotificationsBody> {
                     children: <Widget>[
                       Icon(Icons.notifications_none_rounded, size: 34, color: AppColors.textMuted),
                       const SizedBox(height: 8),
-                      Text('مفيش إشعارات جديدة',
+                      Text(tr('مفيش إشعارات جديدة'),
                           style: AppText.bodySm.copyWith(color: AppColors.textMuted)),
                     ],
                   ),

@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import 'glass_surface.dart';
+import '../../core/i18n/lang.dart';
 
 /// Press feedback that matches the rest of the motion: a short spring dip.
 class Pressable extends StatefulWidget {
@@ -347,7 +348,7 @@ class GlassTextField extends StatelessWidget {
             const SizedBox(width: Gap.sm),
             Expanded(
               child: Text(
-                hint,
+                tr(hint),
                 style: AppText.bodyMd.copyWith(color: AppColors.textMuted),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

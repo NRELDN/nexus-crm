@@ -13,14 +13,15 @@ import '../../design/widgets/glass_surface.dart';
 import '../../design/widgets/primitives.dart';
 import '../../design/widgets/spring_switch.dart';
 import '../common/quick_form.dart';
+import '../../core/i18n/lang.dart';
 
 /// Admin only: who is on the team, what they can see, and how many leads they
 /// are carrying.
 /// Whatever the admin typed for a role, in the three values the app knows.
 String _role(String? raw) {
   final String value = (raw ?? '').trim().toLowerCase();
-  if (value == 'admin' || value == 'أدمن') return 'admin';
-  if (value == 'manager' || value == 'مدير') return 'manager';
+  if (value == 'admin' || value == tr('أدمن')) return 'admin';
+  if (value == 'manager' || value == tr('مدير')) return 'manager';
   return 'sales';
 }
 
@@ -85,16 +86,16 @@ class _UsersPageState extends State<UsersPage> {
   Future<void> _addUser() async {
     final Map<String, String>? values = await showQuickForm(
       context,
-      title: 'مستخدم جديد',
+      title: tr('مستخدم جديد'),
       fields: <QuickField>[
-        QuickField(key: 'name', label: 'الاسم'),
-        QuickField(key: 'username', label: 'اسم المستخدم (إنجليزي)'),
-        QuickField(key: 'pin', label: 'رقم سري من 4 أرقام', numeric: true),
-        QuickField(key: 'phone', label: 'الموبايل'),
-        QuickField(key: 'email', label: 'الإيميل'),
-        QuickField(key: 'role', label: 'الدور (admin / manager / sales)'),
+        QuickField(key: 'name', label: tr('الاسم')),
+        QuickField(key: 'username', label: tr('اسم المستخدم (إنجليزي)')),
+        QuickField(key: 'pin', label: tr('رقم سري من 4 أرقام'), numeric: true),
+        QuickField(key: 'phone', label: tr('الموبايل')),
+        QuickField(key: 'email', label: tr('الإيميل')),
+        QuickField(key: 'role', label: tr('الدور (admin / manager / sales)')),
       ],
-      submitLabel: 'أضف المستخدم',
+      submitLabel: tr('أضف المستخدم'),
     );
     if (values == null) return;
     final String name = values['name'] ?? '';
@@ -124,13 +125,13 @@ class _UsersPageState extends State<UsersPage> {
   Future<void> _editUser(AppUser user) async {
     final Map<String, String>? values = await showQuickForm(
       context,
-      title: 'تعديل ${user.name}',
+      title: isEnglish ? 'Edit \u2067${user.name}\u2069' : 'تعديل ${user.name}',
       fields: <QuickField>[
-        QuickField(key: 'name', label: 'الاسم'),
-        QuickField(key: 'username', label: 'اسم المستخدم (إنجليزي)'),
-        QuickField(key: 'phone', label: 'الموبايل'),
-        QuickField(key: 'email', label: 'الإيميل'),
-        QuickField(key: 'role', label: 'الدور (admin / manager / sales)'),
+        QuickField(key: 'name', label: tr('الاسم')),
+        QuickField(key: 'username', label: tr('اسم المستخدم (إنجليزي)')),
+        QuickField(key: 'phone', label: tr('الموبايل')),
+        QuickField(key: 'email', label: tr('الإيميل')),
+        QuickField(key: 'role', label: tr('الدور (admin / manager / sales)')),
       ],
       initial: <String, String>{
         'name': user.name,
@@ -139,7 +140,7 @@ class _UsersPageState extends State<UsersPage> {
         'email': user.email,
         'role': user.role,
       },
-      submitLabel: 'احفظ',
+      submitLabel: tr('احفظ'),
     );
     if (values == null) return;
     final String name = (values['name'] ?? '').trim();
@@ -158,9 +159,9 @@ class _UsersPageState extends State<UsersPage> {
   Future<void> _resetPin(AppUser user) async {
     final Map<String, String>? values = await showQuickForm(
       context,
-      title: 'رقم سري جديد لـ ${user.name}',
-      fields: <QuickField>[QuickField(key: 'pin', label: 'الرقم السري الجديد', numeric: true)],
-      submitLabel: 'احفظ',
+      title: isEnglish ? 'New PIN for \u2067${user.name}\u2069' : 'رقم سري جديد لـ ${user.name}',
+      fields: <QuickField>[QuickField(key: 'pin', label: tr('الرقم السري الجديد'), numeric: true)],
+      submitLabel: tr('احفظ'),
     );
     final String pin = values?['pin'] ?? '';
     if (pin.length < 4) return;
@@ -229,7 +230,7 @@ class _UsersPageState extends State<UsersPage> {
                   children: <Widget>[
                     Row(
                       children: <Widget>[
-                        Expanded(child: Text('المستخدمين', style: AppText.titleLg)),
+                        Expanded(child: Text(tr('المستخدمين'), style: AppText.titleLg)),
                         Pressable(
                           onTap: widget.onClose,
                           child: Container(
@@ -259,11 +260,11 @@ class _UsersPageState extends State<UsersPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text('أداء الفريق', style: AppText.titleMd.copyWith(fontSize: 12.5)),
+                          Text(tr('أداء الفريق'), style: AppText.titleMd.copyWith(fontSize: 12.5)),
                           const SizedBox(height: 6),
                           for (final AppUser r in reps) _RepRow(user: r, leads: leadsFor(r.id)),
                           if (reps.isEmpty)
-                            Text('مفيش مندوبين لسه',
+                            Text(tr('مفيش مندوبين لسه'),
                                 style: AppText.bodySm.copyWith(color: AppColors.textMuted)),
                         ],
                       ),
@@ -293,13 +294,19 @@ class _UsersPageState extends State<UsersPage> {
                                         children: <Widget>[
                                           Text(u.name, style: AppText.titleMd.copyWith(fontSize: 13.5)),
                                           Text(
-                                            '@${u.username} · ${u.roleLabel} · ${leadsFor(u.id).length} عميل',
+                                            isEnglish
+                                                ? '@${u.username} · ${u.roleLabel(en: true)} · ${leadsFor(u.id).length} leads'
+                                                : '@${u.username} · ${u.roleLabel()} · ${leadsFor(u.id).length} عميل',
                                             style: AppText.label.copyWith(color: AppColors.textMuted, fontSize: 10.5),
                                           ),
                                           Text(
                                             u.active
-                                                ? 'آخر دخول: ${u.lastLoginAt == null ? 'لسه ما دخلش' : Ar.ago(u.lastLoginAt!)}'
-                                                : 'موقوف · ${leadsFor(u.id).length} ليد محتاج إعادة توزيع',
+                                                ? (isEnglish
+                                                    ? 'Last sign-in: ${u.lastLoginAt == null ? 'never' : Ar.ago(u.lastLoginAt!)}'
+                                                    : 'آخر دخول: ${u.lastLoginAt == null ? 'لسه ما دخلش' : Ar.ago(u.lastLoginAt!)}')
+                                                : (isEnglish
+                                                    ? 'Suspended · ${leadsFor(u.id).length} leads need reassigning'
+                                                    : 'موقوف · ${leadsFor(u.id).length} ليد محتاج إعادة توزيع'),
                                             style: AppText.label.copyWith(
                                               color: u.active ? AppColors.textMuted : AppColors.rose,
                                               fontSize: 10,
@@ -327,7 +334,7 @@ class _UsersPageState extends State<UsersPage> {
                                       value: u.active,
                                       onChanged: (bool v) =>
                                           _run(() => _store.setActive(id: u.id, active: v)),
-                                      label: 'نشط',
+                                      label: tr('نشط'),
                                     ),
                                   ],
                                 ),
@@ -337,7 +344,7 @@ class _UsersPageState extends State<UsersPage> {
                       ),
                     ),
                     const SizedBox(height: Gap.sm),
-                    GradientButton(label: 'مستخدم جديد', icon: Icons.person_add_alt_1_rounded, onTap: _addUser),
+                    GradientButton(label: tr('مستخدم جديد'), icon: Icons.person_add_alt_1_rounded, onTap: _addUser),
                   ],
                 ),
               ),
@@ -384,19 +391,19 @@ class _RepRow extends StatelessWidget {
                 ),
               ),
               if (!user.active)
-                Text('موقوف',
+                Text(tr('موقوف'),
                     style: AppText.label.copyWith(color: AppColors.rose, fontSize: 9.5)),
             ],
           ),
           const SizedBox(height: 4),
           Row(
             children: <Widget>[
-              _Stat(value: '${leads.length}', label: 'ليد'),
-              _Stat(value: Ar.compact(value), label: 'قيمة'),
-              _Stat(value: '${rate.round()}%', label: 'إغلاق'),
+              _Stat(value: '${leads.length}', label: tr('ليد')),
+              _Stat(value: Ar.compact(value), label: tr('قيمة')),
+              _Stat(value: '${rate.round()}%', label: tr('إغلاق')),
               _Stat(
                 value: '$stale',
-                label: 'مهمل',
+                label: tr('مهمل'),
                 color: stale > 0 ? AppColors.rose : AppColors.mint,
               ),
             ],
@@ -469,9 +476,20 @@ class _PermissionsPanelState extends State<_PermissionsPanel> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text('صلاحيات ${widget.user.name}', style: AppText.titleMd),
+                  isEnglish
+                      ? Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: <Widget>[
+                            Text('Permissions for ', style: AppText.titleMd),
+                            Directionality(
+                              textDirection: TextDirection.rtl,
+                              child: Text(widget.user.name, style: AppText.titleMd),
+                            ),
+                          ],
+                        )
+                      : Text('صلاحيات ${widget.user.name}', style: AppText.titleMd),
                   Text(
-                    'الأدمن هو اللي بيحدد كل واحد يشوف ويعمل إيه',
+                    tr('الأدمن هو اللي بيحدد كل واحد يشوف ويعمل إيه'),
                     style: AppText.label.copyWith(color: AppColors.textMuted, fontSize: 10.5),
                   ),
                 ],
@@ -487,12 +505,13 @@ class _PermissionsPanelState extends State<_PermissionsPanel> {
         Flexible(
           child: ListView(
             shrinkWrap: true,
+            padding: EdgeInsets.only(bottom: Gap.lg + 8),
             children: <Widget>[
               for (final String group in AppPermissions.groupOrder) ...<Widget>[
                 Padding(
                   padding: EdgeInsets.only(top: Gap.sm, bottom: 2),
                   child: Text(
-                    AppPermissions.groupLabel(group),
+                    AppPermissions.groupLabel(group, en: isEnglish),
                     style: AppText.label.copyWith(color: AppColors.cyan, fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -509,7 +528,7 @@ class _PermissionsPanelState extends State<_PermissionsPanel> {
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     visualDensity: VisualDensity.compact,
-                    title: Text(p.ar, style: AppText.bodySm),
+                    title: Text(isEnglish ? p.en : p.ar, style: AppText.bodySm),
                   ),
               ],
             ],
@@ -520,7 +539,7 @@ class _PermissionsPanelState extends State<_PermissionsPanel> {
           children: <Widget>[
             Expanded(
               child: GhostButton(
-                label: 'كل الصلاحيات',
+                label: tr('كل الصلاحيات'),
                 icon: Icons.done_all_rounded,
                 onTap: () => setState(() {
                   _set
@@ -532,7 +551,7 @@ class _PermissionsPanelState extends State<_PermissionsPanel> {
             const SizedBox(width: Gap.sm),
             Expanded(
               child: GradientButton(
-                label: 'احفظ',
+                label: tr('احفظ'),
                 icon: Icons.check_rounded,
                 onTap: () => widget.onSave(<String>{..._set}),
               ),

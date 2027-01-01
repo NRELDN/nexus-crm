@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:html' as html;
 
 import '../../data/models/contact.dart';
+import '../i18n/lang.dart';
 
 /// One CSV cell, quoted the way Excel expects.
 String _cell(Object? value) {
@@ -16,18 +17,18 @@ String leadsCsv(List<Contact> contacts) {
   final StringBuffer out = StringBuffer()
     ..writeln(<String>[
       'الاسم',
-      'الهاتف',
-      'المدينة',
-      'الدور',
-      'المرحلة',
-      'القيمة',
-      'المسؤول',
-      'المصدر',
-      'الميزانية من',
-      'الميزانية إلى',
-      'المنطقة',
-      'المتابعة الجاية',
-      'الأولوية',
+      tr('الهاتف'),
+      tr('المدينة'),
+      tr('الدور'),
+      tr('المرحلة'),
+      tr('القيمة'),
+      tr('المسؤول'),
+      tr('المصدر'),
+      tr('الميزانية من'),
+      tr('الميزانية إلى'),
+      tr('المنطقة'),
+      tr('المتابعة الجاية'),
+      tr('الأولوية'),
     ].map(_cell).join(','));
   for (final Contact c in contacts) {
     out.writeln(<Object?>[
@@ -126,7 +127,7 @@ List<Contact> parseLeadsCsv(String text, {String ownerId = ''}) {
     rows.add(Contact(
       id: 'c${DateTime.now().microsecondsSinceEpoch}$i',
       name: name,
-      role: cells.length > 3 ? cells[3].trim() : 'مشتري',
+      role: cells.length > 3 ? cells[3].trim() : tr('مشتري'),
       company: '',
       email: cells.length > 6 ? cells[6].trim() : '',
       city: cells.length > 2 ? cells[2].trim() : '',

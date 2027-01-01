@@ -5,6 +5,7 @@ import '../../data/models/crm_snapshot.dart';
 import '../../data/models/deal.dart';
 import '../../data/models/task_item.dart';
 import '../formatting/ar.dart';
+import '../i18n/lang.dart';
 
 /// Everything here is computed from the CRM's own records: stage age, value,
 /// probability, activity recency and task load. No external model, no claims
@@ -65,11 +66,11 @@ class InsightEngine {
   const InsightEngine._();
 
   static Map<String, String> _stageAction = <String, String>{
-    'q': 'اتصل النهاردة وحدد احتياج الوحدة والميزانية قبل أي عرض',
-    'p': 'أكد ميعاد المعاينة وابعت ملف الوحدة والخريطة قبل الزيارة',
-    'n': 'ابعت عرض مكتوب بالسعر وخطة السداد وأقفل نقطة الخصم',
-    'c': 'تابع توقيع العقد واستلام المقدم قبل نهاية الأسبوع',
-    'w': 'اطلب ترشيح من العميل بعد التسليم وسجّل نشاط المتابعة',
+    'q': tr('اتصل النهاردة وحدد احتياج الوحدة والميزانية قبل أي عرض'),
+    'p': tr('أكد ميعاد المعاينة وابعت ملف الوحدة والخريطة قبل الزيارة'),
+    'n': tr('ابعت عرض مكتوب بالسعر وخطة السداد وأقفل نقطة الخصم'),
+    'c': tr('تابع توقيع العقد واستلام المقدم قبل نهاية الأسبوع'),
+    'w': tr('اطلب ترشيح من العميل بعد التسليم وسجّل نشاط المتابعة'),
   };
 
   static Map<String, DealInsight> deals(CrmSnapshot snapshot, {DateTime? now}) {
@@ -83,7 +84,10 @@ class InsightEngine {
       final int stale = deal.daysInStage - 14;
       if (stale > 0) {
         score -= math.min(28, stale * 2);
-        flags.add('واقفة ${Ar.count(deal.daysInStage, one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يوم')} في نفس المرحلة');
+        final int stageDays = deal.daysInStage;
+        flags.add(isEnglish
+            ? 'Stalled $stageDays ${stageDays == 1 ? 'day' : 'days'} in the same stage'
+            : 'واقفة ${Ar.count(stageDays, one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يوم')} في نفس المرحلة');
       } else if (deal.daysInStage <= 3) {
         score += 6;
       }
@@ -91,13 +95,13 @@ class InsightEngine {
       // Value weight: a big unit that is stuck matters more, and we say so.
       if (deal.value >= 5000000 && deal.daysInStage > 10) {
         score -= 6;
-        flags.add('قيمة عالية ومحتاجة متابعة');
+        flags.add(tr('قيمة عالية ومحتاجة متابعة'));
       }
 
       // Close date already gone.
       if (deal.expectedClose.isBefore(today) && deal.stageId != 'w') {
         score -= 12;
-        flags.add('ميعاد الإغلاق المتوقع عدّى');
+        flags.add(tr('ميعاد الإغلاق المتوقع عدّى'));
       }
 
       if (deal.stageId == 'w') {
@@ -107,12 +111,12 @@ class InsightEngine {
 
       final int health = score.clamp(0, 100);
       final String label = health >= 75
-          ? 'قوية'
+          ? tr('قوية')
           : health >= 55
-              ? 'مستقرة'
+              ? tr('مستقرة')
               : health >= 40
-                  ? 'محتاجة دفعة'
-                  : 'في خطر';
+                  ? tr('محتاجة دفعة')
+                  : tr('في خطر');
 
       // Predicted close: the promised date, pushed by how long it has been
       // sitting still. Simple, explainable, and always from the record.
@@ -126,7 +130,7 @@ class InsightEngine {
         health: health,
         healthLabel: label,
         predictedClose: predicted,
-        nextAction: _stageAction[deal.stageId] ?? 'راجع الوحدة وحدد الخطوة الجاية',
+        nextAction: _stageAction[deal.stageId] ?? tr('راجع الوحدة وحدد الخطوة الجاية'),
         flags: flags,
       );
     }
@@ -143,12 +147,14 @@ class InsightEngine {
       warmth = warmth.clamp(0, 100);
 
       final String action = days >= 14
-          ? 'مفيش تواصل من ${Ar.count(days, one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يوم')}، ابدأ بمكالمة قصيرة'
-          : c.stage == 'استفسار'
-              ? 'ابعت له ٣ وحدات مناسبة وسعر كل واحدة'
-              : c.stage == 'حجز'
-                  ? 'تابع أوراق الحجز والتمويل'
-                  : 'أكد المعاينة وابعت ملخص الوحدة';
+          ? (isEnglish
+              ? 'No contact for $days ${days == 1 ? 'day' : 'days'} - start with a short call'
+              : 'مفيش تواصل من ${Ar.count(days, one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يوم')}، ابدأ بمكالمة قصيرة')
+          : c.stage == tr('استفسار')
+              ? tr('ابعت له ٣ وحدات مناسبة وسعر كل واحدة')
+              : c.stage == tr('حجز')
+                  ? tr('تابع أوراق الحجز والتمويل')
+                  : tr('أكد المعاينة وابعت ملخص الوحدة');
 
       out[c.id] = ContactInsight(contactId: c.id, warmth: warmth, nextAction: action);
     }
@@ -169,7 +175,9 @@ class InsightEngine {
       ..sort((Deal a, Deal b) => b.value.compareTo(a.value));
     if (risky.isNotEmpty) {
       attention += risky.length;
-      lines.add('${Ar.count(risky.length, one: 'وحدة واحدة في خطر', two: 'وحدتين في خطر', few: 'وحدات في خطر', many: 'وحدة في خطر')} — أهمها ${risky.first.title} بـ ${_money(risky.first.value)}');
+      lines.add(isEnglish
+          ? '${risky.length} ${risky.length == 1 ? 'unit' : 'units'} at risk - top one ${risky.first.title} at ${_money(risky.first.value)}'
+          : '${Ar.count(risky.length, one: 'وحدة واحدة في خطر', two: 'وحدتين في خطر', few: 'وحدات في خطر', many: 'وحدة في خطر')} — أهمها ${risky.first.title} بـ ${_money(risky.first.value)}');
     }
 
     final List<Deal> closing = snapshot.deals
@@ -179,14 +187,20 @@ class InsightEngine {
     if (closing.isNotEmpty) {
       final int days = closing.first.expectedClose.difference(today).inDays;
       lines.add(days <= 0
-          ? '${closing.first.title} كان المفروض تقفل — راجعها النهاردة'
-          : '${closing.first.title} بيفتح خلال ${Ar.count(days, one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يوم')} بـ ${_money(closing.first.value)}');
+          ? (isEnglish
+              ? '${closing.first.title} was due to close - review it today'
+              : '${closing.first.title} كان المفروض تقفل — راجعها النهاردة')
+          : (isEnglish
+              ? '${closing.first.title} closes in $days ${days == 1 ? 'day' : 'days'} at ${_money(closing.first.value)}'
+              : '${closing.first.title} بيفتح خلال ${Ar.count(days, one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يوم')} بـ ${_money(closing.first.value)}'));
     }
 
     final List<TaskItem> overdue = snapshot.tasks.where((TaskItem t) => t.overdue).toList();
     if (overdue.isNotEmpty) {
       attention += overdue.length;
-      lines.add('${Ar.count(overdue.length, one: 'مهمة واحدة متأخرة', two: 'مهمتين متأخرتين', few: 'مهام متأخرة', many: 'مهمة متأخرة')} — أولها "${overdue.first.title}"');
+      lines.add(isEnglish
+          ? '${overdue.length} overdue ${overdue.length == 1 ? 'task' : 'tasks'} - first is "${overdue.first.title}"'
+          : '${Ar.count(overdue.length, one: 'مهمة واحدة متأخرة', two: 'مهمتين متأخرتين', few: 'مهام متأخرة', many: 'مهمة متأخرة')} — أولها "${overdue.first.title}"');
     }
 
     final List<Contact> cold = snapshot.contacts
@@ -194,11 +208,13 @@ class InsightEngine {
         .toList();
     if (cold.isNotEmpty) {
       attention += cold.length;
-      lines.add('${Ar.count(cold.length, one: 'عميل واحد بارد', two: 'عميلين باردين', few: 'عملاء باردين', many: 'عميل بارد')} محتاج مكالمة، منهم ${cold.first.name}');
+      lines.add(isEnglish
+          ? '${cold.length} cold ${cold.length == 1 ? 'lead needs' : 'leads need'} a call, starting with ${cold.first.name}'
+          : '${Ar.count(cold.length, one: 'عميل واحد بارد', two: 'عميلين باردين', few: 'عملاء باردين', many: 'عميل بارد')} محتاج مكالمة، منهم ${cold.first.name}');
     }
 
     if (lines.isEmpty) {
-      lines.add('كل حاجة تحت السيطرة النهاردة — مفيش وحدات واقفة ولا مهام متأخرة');
+      lines.add(tr('كل حاجة تحت السيطرة النهاردة — مفيش وحدات واقفة ولا مهام متأخرة'));
     }
 
     // The count in the headline is the number of lines the card actually
@@ -206,17 +222,24 @@ class InsightEngine {
     final List<String> shown = lines.take(3).toList();
     final int tone = attention >= 6 ? 2 : (attention >= 2 ? 1 : 0);
     final String headline = shown.isEmpty
-        ? 'يوم هادي'
-        : Ar.count(shown.length,
-            one: 'حاجة واحدة محتاجة منك النهاردة',
-            two: 'حاجتين محتاجين منك النهاردة',
-            few: 'حاجات محتاجة منك النهاردة',
-            many: 'حاجة محتاجة منك النهاردة');
+        ? tr('يوم هادي')
+        : (isEnglish
+            ? '${shown.length} ${shown.length == 1 ? 'thing needs' : 'things need'} you today'
+            : Ar.count(shown.length,
+                one: 'حاجة واحدة محتاجة منك النهاردة',
+                two: 'حاجتين محتاجين منك النهاردة',
+                few: 'حاجات محتاجة منك النهاردة',
+                many: 'حاجة محتاجة منك النهاردة'));
 
     return Briefing(headline: headline, lines: shown, attention: shown.length, tone: tone);
   }
 
   static String _money(double value) {
+    if (isEnglish) {
+      if (value >= 1000000) return 'EGP ${(value / 1000000).toStringAsFixed(1)}M';
+      if (value >= 1000) return 'EGP ${(value / 1000).round()}K';
+      return 'EGP ${value.round()}';
+    }
     if (value >= 1000000) return '${(value / 1000000).toStringAsFixed(1)} مليون';
     if (value >= 1000) return '${(value / 1000).round()} ألف';
     return value.round().toString();
@@ -260,11 +283,11 @@ class QueryFilter {
 
 abstract final class ArabicQuery {
   static List<String> _cities = <String>[
-    'القاهرة الجديدة', 'التجمع الخامس', 'الشيخ زايد', 'المعادي', 'مدينة نصر',
-    'السادس من أكتوبر', 'وسط البلد', 'الجيزة', 'العاصمة الإدارية',
+    tr('القاهرة الجديدة'), tr('التجمع الخامس'), tr('الشيخ زايد'), tr('المعادي'), tr('مدينة نصر'),
+    tr('السادس من أكتوبر'), tr('وسط البلد'), tr('الجيزة'), tr('العاصمة الإدارية'),
   ];
 
-  static List<String> _stages = <String>['استفسار', 'معاينة', 'تفاوض', 'حجوزات', 'حجز', 'تم البيع'];
+  static List<String> _stages = <String>[tr('استفسار'), tr('معاينة'), tr('تفاوض'), tr('حجوزات'), tr('حجز'), tr('تم البيع')];
 
   static QueryFilter parse(String raw) {
     String text = raw.trim();
@@ -284,7 +307,7 @@ abstract final class ArabicQuery {
     }
     for (final String s in _stages) {
       if (text.contains(s)) {
-        stage = s == 'حجوزات' ? 'حجز' : s;
+        stage = s == tr('حجوزات') ? tr('حجز') : s;
         text = text.replaceAll(s, ' ');
         break;
       }
@@ -298,8 +321,8 @@ abstract final class ArabicQuery {
       final double? base = double.tryParse(m.group(1)!.replaceAll(',', ''));
       if (base == null) return null;
       final String unit = (m.group(2) ?? '').toLowerCase();
-      if (unit == 'مليون' || unit == 'm') return base * 1000000;
-      if (unit == 'ألف' || unit == 'الف' || unit == 'k') return base * 1000;
+      if (unit == tr('مليون') || unit == 'm') return base * 1000000;
+      if (unit == tr('ألف') || unit == tr('الف') || unit == 'k') return base * 1000;
       return base;
     }
 
