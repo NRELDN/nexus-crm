@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/state/crm_store.dart';
 import 'core/theme/app_colors.dart';
@@ -189,6 +190,13 @@ class _NexusCrmAppState extends State<NexusCrmApp> {
         theme: buildAppTheme(),
         locale: Locale('ar', 'EG'),
         supportedLocales: <Locale>[Locale('ar', 'EG'), Locale('en')],
+        // Without these the app has no MaterialLocalizations for 'ar', and a
+        // real text field fails on its first tap.
+        localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
         builder: (BuildContext context, Widget? child) {
           return Directionality(
             textDirection: TextDirection.rtl,

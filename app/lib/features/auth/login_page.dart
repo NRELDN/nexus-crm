@@ -59,89 +59,193 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.all(Gap.lg),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: 400),
-          child: GlassSurface(
-            glow: AppColors.cyan,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Container(
-                      width: 46,
-                      height: 46,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        gradient: LinearGradient(
-                          begin: Alignment.topRight,
-                          end: Alignment.bottomLeft,
-                          colors: <Color>[AppColors.cyan, AppColors.violet],
+    return SafeArea(
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          return SingleChildScrollView(
+            padding: EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.lg),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight - Gap.lg * 2),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 400),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      // The lockup is the first thing a client sees, so it is
+                      // given the width of the screen instead of a corner of
+                      // a small card.
+                      Center(
+                        child: Container(
+                          width: 64,
+                          height: 64,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            gradient: LinearGradient(
+                              begin: Alignment.topRight,
+                              end: Alignment.bottomLeft,
+                              colors: <Color>[AppColors.cyan, AppColors.violet],
+                            ),
+                            boxShadow: <BoxShadow>[
+                              BoxShadow(
+                                color: AppColors.cyan.withValues(alpha: 0.35),
+                                blurRadius: 30,
+                                spreadRadius: -6,
+                                offset: const Offset(0, 10),
+                              ),
+                            ],
+                          ),
+                          child: Text(
+                            'ن',
+                            style: TextStyle(
+                              fontFamily: AppText.display,
+                              fontSize: 30,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.onAccent,
+                            ),
+                          ),
                         ),
                       ),
-                      child: Text(
-                        'ن',
-                        style: TextStyle(
-                          fontFamily: AppText.display,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.onAccent,
+                      const SizedBox(height: Gap.md),
+                      Text(
+                        'نيكسوس CRM',
+                        textAlign: TextAlign.center,
+                        style: AppText.displayLg,
+                      ),
+                      const SizedBox(height: Gap.xs),
+                      Text(
+                        'عملاء ومبيعات فريق نيكسوس في مكان واحد',
+                        textAlign: TextAlign.center,
+                        style: AppText.bodySm.copyWith(color: AppColors.textMuted),
+                      ),
+                      const SizedBox(height: Gap.xl),
+                      GlassSurface(
+                        glow: AppColors.cyan,
+                        padding: EdgeInsets.all(Gap.md + 2),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            Row(
+                              children: <Widget>[
+                                Container(
+                                  width: 34,
+                                  height: 34,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    borderRadius: Radii.smAll,
+                                    color: AppColors.cyan.withValues(alpha: 0.14),
+                                    border: Border.all(
+                                      color: AppColors.cyan.withValues(alpha: 0.35),
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    Icons.lock_person_rounded,
+                                    size: 17,
+                                    color: AppColors.cyan,
+                                  ),
+                                ),
+                                const SizedBox(width: Gap.sm),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text('تسجيل الدخول', style: AppText.titleMd),
+                                      Text(
+                                        'بالإيميل والباسورد اللي الأدمن عملهولك',
+                                        style: AppText.label.copyWith(
+                                          color: AppColors.textMuted,
+                                          fontSize: 10.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: Gap.md),
+                            SizedBox(
+                              height: 56,
+                              child: _Field(
+                                controller: _email,
+                                hint: 'الإيميل',
+                                icon: Icons.alternate_email_rounded,
+                                numeric: false,
+                              ),
+                            ),
+                            const SizedBox(height: Gap.sm),
+                            SizedBox(
+                              height: 56,
+                              child: _Field(
+                                controller: _password,
+                                hint: 'الباسورد',
+                                icon: Icons.lock_outline_rounded,
+                                obscure: true,
+                                onSubmitted: (_) => _submit(),
+                              ),
+                            ),
+                            if (_error != null) ...<Widget>[
+                              const SizedBox(height: Gap.sm),
+                              Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: Gap.sm + 2,
+                                  vertical: Gap.xs + 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: Radii.smAll,
+                                  color: AppColors.rose.withValues(alpha: 0.12),
+                                  border: Border.all(
+                                    color: AppColors.rose.withValues(alpha: 0.40),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: <Widget>[
+                                    Icon(
+                                      Icons.error_outline_rounded,
+                                      size: 15,
+                                      color: AppColors.rose,
+                                    ),
+                                    const SizedBox(width: Gap.xs),
+                                    Expanded(
+                                      child: Text(
+                                        _error!,
+                                        style: AppText.bodySm.copyWith(
+                                          color: AppColors.rose,
+                                          fontSize: 11.5,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: Gap.md),
+                            SizedBox(
+                              height: 52,
+                              child: GradientButton(
+                                label: _busy ? 'بيدخل…' : 'دخول',
+                                icon: Icons.login_rounded,
+                                onTap: _busy ? null : _submit,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                    const SizedBox(width: Gap.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text('نيكسوس CRM', style: AppText.titleLg),
-                          Text('سجّل الدخول بحساب الفريق', style: AppText.bodySm),
-                        ],
+                      const SizedBox(height: Gap.md),
+                      Text(
+                        'محتاج حساب؟ كلّم أدمن الفريق.',
+                        textAlign: TextAlign.center,
+                        style: AppText.label.copyWith(color: AppColors.textSoft, fontSize: 10.5),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: Gap.lg),
-                SizedBox(
-                  height: 56,
-                  child: _Field(
-                  controller: _email,
-                  hint: 'الإيميل',
-                  icon: Icons.alternate_email_rounded,
-                  numeric: false,
-                )),
-                const SizedBox(height: Gap.sm),
-                SizedBox(
-                  height: 56,
-                  child: _Field(
-                  controller: _password,
-                  hint: 'الباسورد',
-                  icon: Icons.lock_outline_rounded,
-                  obscure: true,
-                  onSubmitted: (_) => _submit(),
-                )),
-                if (_error != null) ...<Widget>[
-                  const SizedBox(height: Gap.sm),
-                  Text(
-                    _error!,
-                    style: AppText.bodySm.copyWith(color: AppColors.rose),
+                    ],
                   ),
-                ],
-                const SizedBox(height: Gap.lg),
-                GradientButton(
-                  label: _busy ? 'بيدخل…' : 'دخول',
-                  icon: Icons.login_rounded,
-                  onTap: _busy ? null : _submit,
                 ),
-              ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
