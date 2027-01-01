@@ -259,7 +259,19 @@ function login(): void
         fail(429, 'too_many_attempts', 'محاولات كتير، استنى ربع ساعة وحاول تاني');
     }
 
+    // Sign in with the email or with the username (NRELDN). An email match always wins;
+    // a username match only counts when exactly one active account has it, so a shared
+    // username can never land someone in a different account.
     $user = q_one('SELECT id, name, email, role, phone, password_hash FROM crm_users WHERE email = ? AND active = 1', [$email]);
+    if ($user === null) {
+        $byName = q_all(
+            "SELECT id, name, email, role, phone, password_hash FROM crm_users WHERE username <> '' AND LOWER(username) = ? AND active = 1",
+            [$email]
+        );
+        if (count($byName) === 1) {
+            $user = $byName[0];
+        }
+    }
     $ok = $user !== null && password_verify($password, (string) $user['password_hash']);
 
     q('INSERT INTO crm_auth_attempts (email, ip, ok) VALUES (?, ?, ?)', [$email, $ip, $ok ? 1 : 0]);
