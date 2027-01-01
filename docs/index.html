@@ -58,14 +58,6 @@
       font-family: 'IBMPlexSansArabic', system-ui, sans-serif !important;
     }
   </style>
-  <style>
-    html, body { margin: 0; background: #05060a; color: #e8f6ff; }
-    #boot-splash { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #05060a; z-index: 0; }
-    #boot-splash .boot-ring { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(57, 229, 255, 0.18); border-top-color: #39E5FF; animation: boot-spin 900ms linear infinite; }
-    @keyframes boot-spin { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { #boot-splash .boot-ring { animation: none; } }
-    flutter-view { position: relative; z-index: 1; }
-  </style>
 </head>
 <body>
   <!--
@@ -109,6 +101,5 @@
     })();
   </script>
   <script src="flutter_bootstrap.js" async></script>
-  <div id="boot-splash" aria-hidden="true"><div class="boot-ring"></div></div>
 </body>
 </html>
