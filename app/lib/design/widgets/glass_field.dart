@@ -85,9 +85,9 @@ class _GlassFieldState extends State<GlassField> {
           children: <Widget>[
             Expanded(
               child: Padding(
-                padding: EdgeInsets.only(
-                  right: 14,
-                  left: widget.icon == null ? 14 : 4,
+                padding: EdgeInsetsDirectional.only(
+                  start: 14,
+                  end: widget.icon == null ? 14 : 4,
                 ),
                 child: Center(
                   child: Material(

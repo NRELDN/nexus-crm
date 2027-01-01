@@ -36,7 +36,7 @@ class ContactsPage extends StatefulWidget {
 
 class _ContactsPageState extends State<ContactsPage> {
   late final TextEditingController _search = TextEditingController(text: widget.query);
-  String _stage = tr('الكل');
+  String _stage = 'الكل';
   String? _selectedId;
 
   static const List<String> _filters = <String>['الكل', 'استفسار', 'معاينة', 'تفاوض', 'حجز', 'عميل'];
@@ -57,14 +57,14 @@ class _ContactsPageState extends State<ContactsPage> {
   }
 
   List<Contact> _visible(List<Contact> contacts) {
-    final String query = _search.text.trim();
+    final String query = _search.text.trim().toLowerCase();
     return contacts.where((Contact c) {
-      final bool matchesStage = _stage == tr('الكل') || c.stage == _stage;
+      final bool matchesStage = _stage == 'الكل' || c.stage == _stage;
       final bool matchesQuery = query.isEmpty ||
-          c.name.contains(query) ||
-          c.company.contains(query) ||
-          c.city.contains(query) ||
-          c.role.contains(query);
+          c.name.toLowerCase().contains(query) ||
+          c.company.toLowerCase().contains(query) ||
+          c.city.toLowerCase().contains(query) ||
+          c.role.toLowerCase().contains(query);
       return matchesStage && matchesQuery;
     }).toList()
       ..sort((Contact a, Contact b) => b.lastTouch.compareTo(a.lastTouch));
@@ -106,7 +106,7 @@ class _ContactsPageState extends State<ContactsPage> {
                         if (!pageContext.mounted) return;
                         showUndoToast(
                           pageContext,
-                          message: isEnglish ? 'Deleted "${contact.name}"' : 'اتحذف "${contact.name}"',
+                          message: isEnglish ? 'Deleted "\u2067${contact.name}\u2069"' : 'اتحذف "${contact.name}"',
                           onUndo: () => store.undoDelete(),
                         );
                       },
@@ -211,7 +211,12 @@ class _ContactsHeader extends StatelessWidget {
             children: <Widget>[
               Text(tr('العملاء'), style: AppText.displayLg),
               const SizedBox(height: 3),
-              Text('$total ${tr('عميل · مشترين وبائعين ومستأجرين')}', style: AppText.bodyMd),
+              Text(
+                isEnglish
+                    ? '$total ${total == 1 ? 'lead' : 'leads'} · buyers, sellers and renters'
+                    : '$total ${tr('عميل · مشترين وبائعين ومستأجرين')}',
+                style: AppText.bodyMd,
+              ),
             ],
           ),
         ),
@@ -286,7 +291,7 @@ class _ContactList extends StatelessWidget {
               ...filters.map((String filter) {
               final bool active = filter == stage;
               return Padding(
-                padding: EdgeInsets.only(left: 6),
+                padding: EdgeInsetsDirectional.only(end: 6),
                 child: Pressable(
                   onTap: () => onStage(filter),
                   child: AnimatedContainer(
@@ -415,7 +420,7 @@ class _ContactRowState extends State<_ContactRow> {
                     children: <Widget>[
                       Icon(Icons.place_outlined, size: 12, color: AppColors.textMuted),
                       const SizedBox(width: 3),
-                      Text(contact.city, style: AppText.bodySm),
+                      Text(tr(contact.city), style: AppText.bodySm),
                     ],
                   ),
                 ),
@@ -440,7 +445,7 @@ class _ContactRowState extends State<_ContactRow> {
               ],
               if (contact.ownerId.isEmpty)
                 Container(
-                  margin: EdgeInsets.only(right: 6),
+                  margin: EdgeInsetsDirectional.only(end: 6),
                   padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
                     borderRadius: Radii.pillAll,
@@ -449,7 +454,11 @@ class _ContactRowState extends State<_ContactRow> {
                   child: Text(tr('غير مسند'), style: AppText.label.copyWith(fontSize: 9, color: AppColors.rose)),
                 ),
               const SizedBox(width: 4),
-              Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.textMuted),
+              Icon(
+                isEnglish ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
+                size: 18,
+                color: AppColors.textMuted,
+              ),
             ],
           ),
         ),
@@ -566,12 +575,17 @@ class ContactDetailCard extends StatelessWidget {
             const SizedBox(height: Gap.md),
             _InfoRow(icon: Icons.call_outlined, label: Ar.ltr(contact.phone)),
             _InfoRow(icon: Icons.alternate_email_rounded, label: contact.email),
-            _InfoRow(icon: Icons.place_outlined, label: contact.city),
-            _InfoRow(icon: Icons.schedule_rounded, label: '${tr('آخر تواصل')} ${Ar.ago(contact.lastTouch)}'),
+            _InfoRow(icon: Icons.place_outlined, label: tr(contact.city)),
+            _InfoRow(
+              icon: Icons.schedule_rounded,
+              label: isEnglish
+                  ? '${tr('آخر تواصل')}: ${Ar.ago(contact.lastTouch)}'
+                  : '${tr('آخر تواصل')} ${Ar.ago(contact.lastTouch)}',
+            ),
             _InfoRow(
               icon: Icons.campaign_outlined,
               label: isEnglish
-                  ? 'Source: ${contact.source.isEmpty ? 'not set' : contact.source}'
+                  ? '${tr('المصدر')}: ${contact.source.isEmpty ? tr('مش محدد') : tr(contact.source)}'
                   : 'المصدر: ${contact.source.isEmpty ? 'مش محدد' : contact.source}',
             ),
             _InfoRow(
@@ -580,20 +594,27 @@ class ContactDetailCard extends StatelessWidget {
             ),
             _InfoRow(
               icon: Icons.map_outlined,
-              label: 'المنطقة: ${contact.area.isEmpty ? tr('مش محددة') : contact.area}',
+              label: isEnglish
+                  ? '${tr('المنطقة')}: ${contact.area.isEmpty ? tr('مش محددة') : tr(contact.area)}'
+                  : 'المنطقة: ${contact.area.isEmpty ? tr('مش محددة') : contact.area}',
             ),
-            _InfoRow(icon: Icons.flag_outlined, label: '${tr('الأولوية')}: ${contact.priority}'),
+            _InfoRow(
+              icon: Icons.flag_outlined,
+              label: '${tr('الأولوية')}: ${_priorityLabel(contact.priority)}',
+            ),
             _InfoRow(
               icon: Icons.event_available_outlined,
               label: contact.nextFollowUp == null
                   ? '${tr('المتابعة الجاية')}: ${tr('مش محددة')}'
                   : isEnglish
-                      ? 'Next follow-up: ${Ar.shortDate(contact.nextFollowUp!)}'
+                      ? '${tr('المتابعة الجاية')}: ${Ar.shortDate(contact.nextFollowUp!)}'
                       : 'المتابعة الجاية: ${Ar.shortDate(contact.nextFollowUp!)}',
             ),
             Align(
-              alignment: Alignment.centerLeft,
-              child: Row(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Wrap(
+                spacing: Gap.md,
+                runSpacing: Gap.xs,
                 children: <Widget>[
                   Pressable(
                     onTap: () => _editLead(context, contact),
@@ -632,7 +653,7 @@ class ContactDetailCard extends StatelessWidget {
                     style: AppText.metricLg.copyWith(fontSize: 19),
                   ),
                   const SizedBox(height: 6),
-                  Text('${tr('المرحلة الحالية')}: ${contact.stage}', style: AppText.bodySm),
+                  Text('${tr('المرحلة الحالية')}: ${tr(contact.stage)}', style: AppText.bodySm),
                   const SizedBox(height: 8),
                   _StageRow(contact: contact),
                   const SizedBox(height: 8),
@@ -699,7 +720,7 @@ class ContactDetailCard extends StatelessWidget {
               Text(tr('ملاحظات'), style: AppText.label),
               const SizedBox(height: 6),
               Text(
-                'مهتم بشقة 2 غرف في بالم جاردنز. طلب معاينة يوم السبت الساعة 12، ومحتاج تفاصيل التمويل العقاري والقسط الشهري قبل ما يحجز.',
+                tr('مهتم بشقة 2 غرف في بالم جاردنز. طلب معاينة يوم السبت الساعة 12، ومحتاج تفاصيل التمويل العقاري والقسط الشهري قبل ما يحجز.'),
                 style: AppText.bodyMd,
               ),
             ],
@@ -738,7 +759,7 @@ Future<void> _addNote(BuildContext context, Contact contact) async {
   final CrmStore store = CrmScope.of(context);
   final Map<String, String>? values = await showQuickForm(
     context,
-    title: isEnglish ? 'Note on ${contact.name}' : 'ملاحظة على ${contact.name}',
+    title: isEnglish ? 'Note on \u2067${contact.name}\u2069' : 'ملاحظة على ${contact.name}',
     fields: <QuickField>[QuickField(key: 'note', label: tr('الملاحظة'))],
     submitLabel: tr('احفظ الملاحظة'),
   );
@@ -749,7 +770,7 @@ Future<void> _addNote(BuildContext context, Contact contact) async {
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
       content: Text(
-        isEnglish ? 'Note saved on ${contact.name}' : 'اتحفظت ملاحظة على ${contact.name}',
+        isEnglish ? 'Note saved on \u2067${contact.name}\u2069' : 'اتحفظت ملاحظة على ${contact.name}',
         style: AppText.bodyMd,
       ),
       backgroundColor: AppColors.glassHigh,
@@ -777,7 +798,9 @@ Future<void> _importLeads(BuildContext context) async {
       content: Text(
         added == 0
             ? tr('الملف مفيهوش صفوف')
-            : (isEnglish ? 'Imported $added leads' : 'تم استيراد $added عميل'),
+            : (isEnglish
+                ? 'Imported $added ${added == 1 ? 'lead' : 'leads'}'
+                : 'تم استيراد $added عميل'),
         style: AppText.bodyMd,
       ),
       backgroundColor: AppColors.glassHigh,
@@ -792,7 +815,7 @@ Future<void> _deleteContact(BuildContext context, Contact contact) async {
   if (!context.mounted) return;
   showUndoToast(
     context,
-    message: isEnglish ? 'Deleted "${contact.name}"' : 'اتحذف "${contact.name}"',
+    message: isEnglish ? 'Deleted "\u2067${contact.name}\u2069"' : 'اتحذف "${contact.name}"',
     onUndo: () => store.undoDelete(),
   );
 }
@@ -820,13 +843,15 @@ class _OwnerRow extends StatelessWidget {
           children: <Widget>[
             Icon(Icons.badge_outlined, size: 13, color: AppColors.textMuted),
             const SizedBox(width: 4),
-            Text(
-              owner == null
-                  ? (isEnglish ? 'Owner: unassigned' : 'مسؤول المتابعة: غير مسند')
-                  : (isEnglish ? 'Owner: ${owner.name}' : 'مسؤول المتابعة: ${owner.name}'),
-              style: AppText.bodySm.copyWith(
-                fontSize: 11,
-                color: owner == null ? AppColors.rose : AppColors.textSoft,
+            Expanded(
+              child: MixedText(
+                owner == null
+                    ? (isEnglish ? 'Owner: unassigned' : 'مسؤول المتابعة: غير مسند')
+                    : (isEnglish ? 'Owner: \u2067${owner.name}\u2069' : 'مسؤول المتابعة: ${owner.name}'),
+                style: AppText.bodySm.copyWith(
+                  fontSize: 11,
+                  color: owner == null ? AppColors.rose : AppColors.textSoft,
+                ),
               ),
             ),
           ],
@@ -892,32 +917,39 @@ class _LeadTimeline extends StatelessWidget {
     'contact.delete': Icons.delete_outline_rounded,
   };
 
-  static const Map<String, String> _kindLabels = <String, String>{
-    'contact.create': 'أنشأ الليد',
-    'contact.note': 'أضاف ملاحظة',
-    'contact.assign': 'أسند الليد',
-    'contact.stage': 'غيّر المرحلة',
-    'contact.update': 'حدّث بيانات الليد',
-    'contact.delete': 'حذف الليد',
-  };
+  static String _stageName(String raw) {
+    final String key = switch (raw.trim().toLowerCase()) {
+      'q' => 'استفسار',
+      'p' => 'معاينة',
+      'n' => 'تفاوض',
+      'c' => 'حجز',
+      'w' => 'تم البيع',
+      _ => raw.trim(),
+    };
+    return tr(key);
+  }
 
   String _label(ActivityRecord a) {
     final UserStore users = UserStore();
     // The API build sends the actor's name with the event; the device build
     // resolves it from the local user list.
-    final String who = a.whoName.isNotEmpty ? a.whoName : (users.byId(a.userId)?.name ?? tr('مستخدم'));
+    final String rawWho = a.whoName.isNotEmpty ? a.whoName : (users.byId(a.userId)?.name ?? tr('مستخدم'));
+    final String who = isEnglish ? '\u2067$rawWho\u2069' : rawWho;
     switch (a.kind) {
       case 'contact.note':
         return isEnglish
-            ? '$who added a note: ${a.detail}'
+            ? '$who added a note: \u2067${a.detail}\u2069'
             : 'أضاف $who ملاحظة: ${a.detail}';
       case 'contact.assign':
-        final String to = a.detail.isEmpty ? tr('بدون مسؤول') : (users.byId(a.detail)?.name ?? tr('مستخدم'));
+        final String rawTo = (a.detail.isEmpty || a.detail == '0')
+            ? tr('بدون مسؤول')
+            : (users.byId(a.detail)?.name ?? tr('مستخدم'));
+        final String to = isEnglish ? '\u2067$rawTo\u2069' : rawTo;
         return isEnglish ? '$who assigned the lead to $to' : '$who أسند الليد إلى $to';
       case 'contact.stage':
         final List<String> parts = a.detail.split('|');
-        final String to = parts.isEmpty ? '' : parts.first;
-        final String from = parts.length > 1 ? parts[1] : '';
+        final String to = _stageName(parts.isEmpty ? '' : parts.first);
+        final String from = _stageName(parts.length > 1 ? parts[1] : '');
         return isEnglish
             ? '$who moved the stage from $from to $to'
             : '$who نقل المرحلة من $from إلى $to';
@@ -948,8 +980,12 @@ class _LeadTimeline extends StatelessWidget {
               const SizedBox(width: 6),
               Text(tr('سجل الليد'), style: AppText.titleMd.copyWith(fontSize: 12.5)),
               const Spacer(),
-              Text(isEnglish ? '${rows.length} events' : '${rows.length} حدث',
-                  style: AppText.label.copyWith(color: AppColors.textMuted, fontSize: 10)),
+              Text(
+                isEnglish
+                    ? '${rows.length} ${rows.length == 1 ? 'event' : 'events'}'
+                    : '${rows.length} حدث',
+                style: AppText.label.copyWith(color: AppColors.textMuted, fontSize: 10),
+              ),
             ],
           ),
           const SizedBox(height: 6),
@@ -966,7 +1002,7 @@ class _LeadTimeline extends StatelessWidget {
                   ),
                   const SizedBox(width: 7),
                   Expanded(
-                    child: Text(
+                    child: MixedText(
                       _label(a),
                       style: AppText.bodySm.copyWith(fontSize: 12),
                     ),
@@ -983,11 +1019,19 @@ class _LeadTimeline extends StatelessWidget {
   }
 }
 
+String _priorityLabel(String raw) => switch (raw.trim().toLowerCase()) {
+      'low' || 'منخفض' || 'منخفضة' => tr('منخفض'),
+      'normal' || 'medium' || 'متوسط' => tr('متوسط'),
+      'high' || 'عالي' || 'عالية' => tr('عالي'),
+      'critical' || 'عاجل' || 'عاجلة' => tr('عاجلة'),
+      _ => tr(raw),
+    };
+
 /// Edit the sales fields the lead card now carries.
 Future<void> _editLead(BuildContext context, Contact contact) async {
   final Map<String, String>? values = await showQuickForm(
     context,
-    title: isEnglish ? 'Details for ${contact.name}' : 'بيانات ${contact.name}',
+    title: isEnglish ? 'Details for \u2067${contact.name}\u2069' : 'بيانات ${contact.name}',
     fields: <QuickField>[
       QuickField(key: 'source', label: tr('المصدر (فيسبوك/واتساب/توصية/موقع/مكالمة)')),
       QuickField(key: 'budget_min', label: tr('أقل ميزانية بالجنيه'), numeric: true),
@@ -1001,7 +1045,7 @@ Future<void> _editLead(BuildContext context, Contact contact) async {
       'budget_min': contact.budgetMin > 0 ? contact.budgetMin.toStringAsFixed(0) : '',
       'budget_max': contact.budgetMax > 0 ? contact.budgetMax.toStringAsFixed(0) : '',
       'area': contact.area,
-      'priority': contact.priority,
+      'priority': _priorityLabel(contact.priority),
       'follow_up': contact.nextFollowUp == null
           ? ''
           : '${contact.nextFollowUp!.year}-${contact.nextFollowUp!.month}-${contact.nextFollowUp!.day}',
@@ -1055,7 +1099,7 @@ class _StageRow extends StatelessWidget {
                 ),
               ),
               child: Text(
-                stage,
+                tr(stage),
                 style: AppText.label.copyWith(
                   fontSize: 10.5,
                   color: active ? AppColors.cyan : AppColors.textSoft,

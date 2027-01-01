@@ -114,8 +114,8 @@ class _CommandPaletteState extends State<CommandPalette> {
                   children: <Widget>[
                     for (final String sample in <String>[
                       tr('فوق 5 مليون'),
-                      'الشيخ زايد',
-                      'معاينة',
+                      tr('الشيخ زايد'),
+                      tr('معاينة'),
                       tr('تحت 2 مليون'),
                     ])
                       Pressable(
@@ -149,7 +149,7 @@ class _CommandPaletteState extends State<CommandPalette> {
                         _Row(
                           icon: Icons.apartment_rounded,
                           title: d.title,
-                          subtitle: '${d.company} · ${_money(d.value)} · ${stages[d.stageId]?.name ?? ''}',
+                          subtitle: '${d.company} · ${_money(d.value)} · ${tr(stages[d.stageId]?.name ?? '')}',
                           onTap: () {
                             Navigator.of(context).maybePop();
                             store.moveDeal(d.id, _nextStage(store, d.stageId));
@@ -160,7 +160,7 @@ class _CommandPaletteState extends State<CommandPalette> {
                         _Row(
                           icon: Icons.person_outline_rounded,
                           title: c.name,
-                          subtitle: '${c.city} · ${c.stage} · ${_money(c.value)}',
+                          subtitle: '${tr(c.city)} · ${tr(c.stage)} · ${_money(c.value)}',
                           onTap: () => Navigator.of(context).maybePop(),
                           trailing: c.phone,
                         ),
@@ -188,6 +188,8 @@ class _CommandPaletteState extends State<CommandPalette> {
   }
 
   List<Widget> _actions(BuildContext context, CrmStore store) {
+    final int coldLeads = store.contacts.where((Contact c) => c.score < 65).length;
+    final int overdueTasks = store.tasks.where((t) => t.overdue).length;
     return <Widget>[
       _Row(
         icon: Icons.view_kanban_rounded,
@@ -200,8 +202,8 @@ class _CommandPaletteState extends State<CommandPalette> {
         icon: Icons.groups_2_outlined,
         title: tr('العملاء اللي محتاجين متابعة'),
         subtitle: isEnglish
-            ? '${store.contacts.where((Contact c) => c.score < 65).length} leads under 65 points'
-            : '${store.contacts.where((Contact c) => c.score < 65).length} عميل تحت 65 نقطة',
+            ? '$coldLeads ${coldLeads == 1 ? 'lead' : 'leads'} under 65 points'
+            : '$coldLeads عميل تحت 65 نقطة',
         onTap: () => Navigator.of(context).maybePop(),
         trailing: tr('العملاء'),
       ),
@@ -209,8 +211,8 @@ class _CommandPaletteState extends State<CommandPalette> {
         icon: Icons.auto_awesome_rounded,
         title: tr('المهام المتأخرة'),
         subtitle: isEnglish
-            ? '${store.tasks.where((t) => t.overdue).length} tasks past their due date'
-            : '${store.tasks.where((t) => t.overdue).length} مهمة عدّى ميعادها',
+            ? '$overdueTasks ${overdueTasks == 1 ? 'task' : 'tasks'} past due date'
+            : '$overdueTasks مهمة عدّى ميعادها',
         onTap: () => Navigator.of(context).maybePop(),
         trailing: tr('المهام'),
       ),
@@ -229,9 +231,9 @@ class _CommandPaletteState extends State<CommandPalette> {
       if (v >= 1000) return 'EGP ${(v / 1000).round()}K';
       return 'EGP ${v.round()}';
     }
-    if (v >= 1000000) return '${(v / 1000000).toStringAsFixed(1)} مليون';
-    if (v >= 1000) return '${(v / 1000).round()} ألف';
-    return v.round().toString();
+    if (v >= 1000000) return '${(v / 1000000).toStringAsFixed(1)} مليون ج.م';
+    if (v >= 1000) return '${(v / 1000).round()} ألف ج.م';
+    return '${v.round()} ج.م';
   }
 }
 
@@ -277,7 +279,7 @@ class _Row extends StatelessWidget {
                 trailing,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.left,
+                textAlign: TextAlign.end,
                 style: AppText.label.copyWith(color: AppColors.textSoft),
               ),
             ),

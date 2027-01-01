@@ -119,22 +119,38 @@ class RemoteCrmRepository implements CrmRepository {
     await _api.post(Endpoints.contactNotes(contactId), body: <String, String>{'note': note});
   }
 
-  /// The API stores stages by short id; the UI speaks the Arabic stage name.
-  /// The UI speaks Arabic priority words; the API stores short keys.
+  /// The API stores stages by short id; the UI speaks Arabic or English stage names.
+  /// The UI speaks Arabic or English priority words; the API stores short keys.
   static const Map<String, String> _priorities = <String, String>{
     'منخفضة': 'low',
+    'منخفض': 'low',
+    'low': 'low',
     'متوسط': 'normal',
+    'medium': 'normal',
+    'normal': 'normal',
     'عالية': 'high',
+    'عالي': 'high',
+    'high': 'high',
     'عاجلة': 'critical',
+    'عاجل': 'critical',
+    'critical': 'critical',
   };
 
   static const Map<String, String> _stageIds = <String, String>{
     'استفسار': 'q',
+    'enquiry': 'q',
+    'inquiry': 'q',
     'معاينة': 'p',
+    'viewing': 'p',
     'تفاوض': 'n',
+    'negotiation': 'n',
     'حجز': 'c',
+    'reservation': 'c',
+    'reservations': 'c',
     'عميل': 'w',
+    'lead': 'w',
     'تم البيع': 'w',
+    'sold': 'w',
   };
 
   @override
@@ -151,14 +167,18 @@ class RemoteCrmRepository implements CrmRepository {
   }) async {
     final Map<String, Object?> body = <String, Object?>{};
     if (stageId != null) {
-      final String? id = _stageIds[stageId] ?? (_stageIds.containsValue(stageId) ? stageId : null);
+      final String key = stageId.trim().toLowerCase();
+      final String? id = _stageIds[stageId] ?? _stageIds[key] ?? (_stageIds.containsValue(key) ? key : null);
       if (id != null) body['stage_id'] = id;
     }
     if (source != null) body['source'] = source;
     if (budgetMin != null) body['budget_min'] = budgetMin;
     if (budgetMax != null) body['budget_max'] = budgetMax;
     if (area != null) body['area'] = area;
-    if (priority != null) body['priority'] = _priorities[priority] ?? priority;
+    if (priority != null) {
+      final String pKey = priority.trim().toLowerCase();
+      body['priority'] = _priorities[priority] ?? _priorities[pKey] ?? priority;
+    }
     if (nextFollowUp != null) {
       body['next_follow_up'] = nextFollowUp.toIso8601String().split('T').first;
     }

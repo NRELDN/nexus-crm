@@ -76,9 +76,9 @@ class Contact {
     final String hi = (budgetMax / 1000000).toStringAsFixed(2);
     if (budgetMin <= 0 && budgetMax <= 0) return en ? 'not set' : 'مش محدد';
     if (budgetMax <= 0) {
-      return en ? 'from EGP ${lo}M' : 'من $lo مليون جنيه';
+      return en ? 'from EGP ${lo}M' : 'من $lo مليون ج.م';
     }
-    return en ? 'EGP ${lo}M–${hi}M' : '$lo–$hi مليون جنيه';
+    return en ? 'EGP ${lo}M–${hi}M' : '$lo–$hi مليون ج.م';
   }
 
   String get initials {

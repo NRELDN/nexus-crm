@@ -16,7 +16,7 @@ String _cell(Object? value) {
 String leadsCsv(List<Contact> contacts) {
   final StringBuffer out = StringBuffer()
     ..writeln(<String>[
-      'الاسم',
+      tr('الاسم'),
       tr('الهاتف'),
       tr('المدينة'),
       tr('الدور'),

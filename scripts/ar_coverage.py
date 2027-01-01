@@ -25,7 +25,7 @@ for dirpath, _, files in os.walk(root):
         if not name.endswith('.dart'):
             continue
         path = os.path.join(dirpath, name)
-        rel = os.path.relpath(path, root)
+        rel = os.path.relpath(path, root).replace('\\', '/')
         if rel.endswith('strings.dart') or rel in DATA_FILES:
             continue
         lines = open(path, encoding='utf-8').read().splitlines()

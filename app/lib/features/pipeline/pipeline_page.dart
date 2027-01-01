@@ -72,7 +72,9 @@ class _PipelinePageState extends State<PipelinePage> {
                         children: <Widget>[
                           Text(tr('مسار البيع'), style: AppText.displayLg),
                           const SizedBox(height: 3),
-                          Row(
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 4,
                             children: <Widget>[
                               Text(tr('قيمة الوحدات المفتوحة '), style: AppText.bodyMd),
                               AnimatedCounter(
@@ -95,35 +97,37 @@ class _PipelinePageState extends State<PipelinePage> {
             const SizedBox(height: Gap.md),
             Expanded(
               child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                controller: _board,
-                padding: EdgeInsets.only(bottom: 150),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    SizedBox(width: compact ? Gap.md : Gap.lg, height: Gap.sm),
-                    ...List<Widget>.generate(store.stages.length, (int i) {
-                    final PipelineStage stage = store.stages[i];
-                    return Padding(
-                      padding: EdgeInsets.only(left: i == store.stages.length - 1 ? 0 : Gap.sm + 2),
-                      child: _StageColumn(
-                        stage: stage,
-                        index: i,
-                        width: columnWidth,
-                        deals: store.dealsInStage(stage.id),
-                        highlighted: _hoveredStage == stage.id,
-                        onHover: (bool inside) {
-                          setState(() => _hoveredStage = inside ? stage.id : null);
-                        },
-                        onDrop: (String dealId) {
-                          setState(() => _hoveredStage = null);
-                          store.moveDeal(dealId, stage.id);
-                        },
-                      ),
-                    );
-                    }),
-                    SizedBox(width: compact ? Gap.md : Gap.lg),
-                  ],
+                padding: const EdgeInsets.only(bottom: 150),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  controller: _board,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      SizedBox(width: compact ? Gap.md : Gap.lg, height: Gap.sm),
+                      ...List<Widget>.generate(store.stages.length, (int i) {
+                      final PipelineStage stage = store.stages[i];
+                      return Padding(
+                        padding: EdgeInsetsDirectional.only(end: i == store.stages.length - 1 ? 0 : Gap.sm + 2),
+                        child: _StageColumn(
+                          stage: stage,
+                          index: i,
+                          width: columnWidth,
+                          deals: store.dealsInStage(stage.id),
+                          highlighted: _hoveredStage == stage.id,
+                          onHover: (bool inside) {
+                            setState(() => _hoveredStage = inside ? stage.id : null);
+                          },
+                          onDrop: (String dealId) {
+                            setState(() => _hoveredStage = null);
+                            store.moveDeal(dealId, stage.id);
+                          },
+                        ),
+                      );
+                      }),
+                      SizedBox(width: compact ? Gap.md : Gap.lg),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -202,7 +206,7 @@ class _StageColumn extends StatelessWidget {
                           Text(tr(stage.name), style: AppText.titleMd),
                           Text(
                             isEnglish
-                                ? '${deals.length} units · ${Ar.compactMoney(total)}'
+                                ? '${deals.length} ${deals.length == 1 ? 'unit' : 'units'} · ${Ar.compactMoney(total)}'
                                 : '${deals.length} وحدات · ${Ar.compactMoney(total)}',
                             style: AppText.bodySm.copyWith(fontSize: 10.5),
                           ),
@@ -424,7 +428,7 @@ Future<void> _editUnit(BuildContext context, Deal deal) async {
     if (!context.mounted) return;
     showUndoToast(
       context,
-      message: isEnglish ? 'Deleted "${deal.title}"' : 'اتحذفت "${deal.title}"',
+      message: isEnglish ? 'Deleted "\u2067${deal.title}\u2069"' : 'اتحذفت "${deal.title}"',
       onUndo: () => store.undoDelete(),
     );
     return;

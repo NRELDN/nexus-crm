@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/formatting/ar.dart';
+import '../../../core/i18n/lang.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -24,11 +25,14 @@ class KpiCard extends StatelessWidget {
         AppColors.amber,
       ][index % 4];
 
-  String _format(double value) => switch (kpi.format) {
-        KpiFormat.money => Ar.compactMoney(value),
-        KpiFormat.count => Ar.thousands(value),
-        KpiFormat.percent => Ar.percent(value),
-      };
+  String _caption(String raw) {
+    final RegExpMatch? closedMatch = RegExp(r'^اتقفل\s+([\d.,]+)\s+مليون$').firstMatch(raw);
+    if (closedMatch != null) {
+      final String numStr = closedMatch.group(1)!;
+      return isEnglish ? 'Closed EGP ${numStr}M' : 'اتقفل $numStr مليون ج.م';
+    }
+    return tr(raw);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +62,7 @@ class KpiCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 7),
                 Expanded(
-                  child: Text(kpi.label, style: AppText.bodySm.copyWith(color: AppColors.textSoft)),
+                  child: Text(tr(kpi.label), style: AppText.bodySm.copyWith(color: AppColors.textSoft)),
                 ),
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: 7, vertical: 3),
@@ -90,12 +94,16 @@ class KpiCard extends StatelessWidget {
             const SizedBox(height: Gap.sm + 2),
             AnimatedCounter(
               value: kpi.value,
-              format: _format,
+              format: (double value) => switch (kpi.format) {
+                KpiFormat.money => Ar.compactMoney(value),
+                KpiFormat.count => Ar.thousands(value),
+                KpiFormat.percent => Ar.percent(value),
+              },
               style: AppText.metricXl,
               duration: Duration(milliseconds: 1300 + index * 120),
             ),
             const SizedBox(height: 2),
-            Text(kpi.caption, style: AppText.bodySm, maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(_caption(kpi.caption), style: AppText.bodySm, maxLines: 1, overflow: TextOverflow.ellipsis),
             const SizedBox(height: Gap.sm),
             Sparkline(values: kpi.spark, color: _accent, height: 32),
           ],

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/i18n/lang.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../data/models/activity.dart';
@@ -217,7 +218,7 @@ class RevenueChart extends StatelessWidget {
         return SizedBox(
           height: height,
           width: double.infinity,
-          child: CustomPaint(painter: _RevenuePainter(points: points, progress: progress)),
+          child: CustomPaint(painter: _RevenuePainter(points: points, progress: progress, en: isEnglish)),
         );
       },
     );
@@ -225,18 +226,21 @@ class RevenueChart extends StatelessWidget {
 }
 
 class _RevenuePainter extends CustomPainter {
-  _RevenuePainter({required this.points, required this.progress});
+  _RevenuePainter({required this.points, required this.progress, required this.en});
 
   final List<RevenuePoint> points;
   final double progress;
+  final bool en;
 
-  static double _leftPad = 44; // value labels (right side in RTL)
-  static double _bottomPad = 26;
+  static const double _axisPad = 44; // value labels (right side in RTL, left side in LTR)
+  static const double _bottomPad = 26;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (points.isEmpty) return;
-    final double plotW = size.width - _leftPad - 8;
+    final double plotX0 = en ? _axisPad : 0;
+    final double plotW = size.width - _axisPad - 8;
+    final double plotX1 = plotX0 + plotW;
     final double plotH = size.height - _bottomPad - 10;
     final double maxValue = points
         .map((RevenuePoint p) => math.max(p.actual, p.target))
@@ -251,15 +255,20 @@ class _RevenuePainter extends CustomPainter {
       ..strokeWidth = 1;
     for (int i = 0; i <= 4; i++) {
       final double y = 6 + plotH * (i / 4);
-      canvas.drawLine(Offset(0, y), Offset(plotW, y), grid);
+      canvas.drawLine(Offset(plotX0, y), Offset(plotX1, y), grid);
       final double value = top * (1 - i / 4);
-      _text(canvas, value.toStringAsFixed(1), Offset(plotW + 8, y - 7), AppText.monoSm);
+      _text(
+        canvas,
+        value.toStringAsFixed(1),
+        Offset(en ? 4 : plotX1 + 8, y - 7),
+        AppText.monoSm,
+      );
     }
 
-    // Bars, right to left.
+    // Bars, left-to-right in English and right-to-left in Arabic.
     for (int i = 0; i < points.length; i++) {
       final RevenuePoint p = points[i];
-      final double cx = plotW - slot * (i + 0.5);
+      final double cx = en ? (plotX0 + slot * (i + 0.5)) : (plotX1 - slot * (i + 0.5));
       final double fullH = (p.actual / top) * plotH;
       final double h = fullH * progress.clamp(0.0, 1.0);
       final Rect bar = Rect.fromLTWH(cx - barW / 2, 6 + plotH - h, barW, h);
@@ -285,14 +294,14 @@ class _RevenuePainter extends CustomPainter {
       }
       // Month label under every other bar.
       if (i % 2 == 0 || last) {
-        _text(canvas, p.label, Offset(cx - 12, size.height - _bottomPad + 6), AppText.bodySm);
+        _text(canvas, tr(p.label), Offset(cx - 12, size.height - _bottomPad + 6), AppText.bodySm);
       }
     }
 
-    // Target line, dashed, drawn as the chart sweeps in.
+    // Target line, drawn as the chart sweeps in.
     final Path target = Path();
     for (int i = 0; i < points.length; i++) {
-      final double cx = plotW - slot * (i + 0.5);
+      final double cx = en ? (plotX0 + slot * (i + 0.5)) : (plotX1 - slot * (i + 0.5));
       final double y = 6 + plotH - (points[i].target / top) * plotH;
       if (i == 0) {
         target.moveTo(cx, y);
@@ -301,7 +310,7 @@ class _RevenuePainter extends CustomPainter {
       }
     }
     canvas.save();
-    canvas.clipRect(Rect.fromLTWH(0, 0, plotW * progress.clamp(0.0, 1.0), size.height));
+    canvas.clipRect(Rect.fromLTWH(plotX0, 0, plotW * progress.clamp(0.0, 1.0), size.height));
     canvas.drawPath(
       target,
       Paint()
@@ -316,12 +325,12 @@ class _RevenuePainter extends CustomPainter {
   void _text(Canvas canvas, String text, Offset at, TextStyle style) {
     final TextPainter painter = TextPainter(
       text: TextSpan(text: text, style: style),
-      textDirection: TextDirection.rtl,
+      textDirection: en ? TextDirection.ltr : TextDirection.rtl,
     )..layout();
     painter.paint(canvas, at);
   }
 
   @override
   bool shouldRepaint(covariant _RevenuePainter old) =>
-      old.progress != progress || old.points != points;
+      old.progress != progress || old.points != points || old.en != en;
 }

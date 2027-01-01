@@ -165,7 +165,7 @@ class _TasksPageState extends State<TasksPage> {
                           ..._filters.map((String filter) {
                           final bool active = filter == _filter;
                           return Padding(
-                            padding: EdgeInsets.only(left: 6),
+                            padding: EdgeInsetsDirectional.only(end: 6),
                             child: Pressable(
                               onTap: () => setState(() => _filter = filter),
                               child: AnimatedContainer(
@@ -291,7 +291,7 @@ Future<void> _deleteTask(BuildContext context, TaskItem task) async {
   if (!context.mounted) return;
   showUndoToast(
     context,
-    message: '${tr('اتحذفت')} "${task.title}"',
+    message: isEnglish ? 'Deleted "\u2067${task.title}\u2069"' : '${tr('اتحذفت')} "${task.title}"',
     onUndo: () => store.undoDelete(),
   );
 }

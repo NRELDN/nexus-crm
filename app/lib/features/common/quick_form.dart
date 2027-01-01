@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/i18n/lang.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
@@ -33,7 +34,7 @@ Future<Map<String, String>?> showQuickForm(
   return showGeneralDialog<Map<String, String>>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'إغلاق',
+    barrierLabel: tr('إغلاق'),
     barrierColor: AppColors.bgDeep.withValues(alpha: 0.7),
     transitionDuration: Duration(milliseconds: 200),
     pageBuilder: (BuildContext context, Animation<double> a, Animation<double> b) {
@@ -56,7 +57,7 @@ Future<Map<String, String>?> showQuickForm(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Text(title, style: AppText.titleMd),
+                  MixedText(title, style: AppText.titleMd),
                   const SizedBox(height: Gap.md),
                   for (final QuickField f in fields) ...<Widget>[
                     GlassField(
@@ -82,7 +83,7 @@ Future<Map<String, String>?> showQuickForm(
                         ),
                       ),
                       const SizedBox(width: Gap.sm),
-                      GhostButton(label: 'إلغاء', onTap: () => Navigator.of(context).pop()),
+                      GhostButton(label: tr('إلغاء'), onTap: () => Navigator.of(context).pop()),
                       if (deleteLabel != null) ...<Widget>[
                         const SizedBox(width: Gap.xs),
                         GhostButton(

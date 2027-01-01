@@ -55,8 +55,13 @@ abstract final class AppPermissions {
     };
   }
 
-  static String label(String key) =>
-      catalogue.firstWhere((PermissionDef p) => p.key == key, orElse: () => PermissionDef(key, '', key, key)).ar;
+  static String label(String key, {bool en = false}) {
+    final PermissionDef p = catalogue.firstWhere(
+      (PermissionDef p) => p.key == key,
+      orElse: () => PermissionDef(key, '', key, key),
+    );
+    return en ? p.en : p.ar;
+  }
 }
 
 class PermissionDef {

@@ -50,7 +50,7 @@ class _LoginPageState extends State<LoginPage> {
       await widget.api.signIn(email, password);
       if (mounted) widget.onSignedIn();
     } on ApiException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) setState(() => _error = tr(error.message));
     } catch (_) {
       if (mounted) setState(() => _error = tr('مش قادر أوصل للسيرفر'));
     } finally {

@@ -16,6 +16,9 @@ class LangStore {
       userId == null || userId.isEmpty ? lastKey : 'nexus_crm_lang_v1_$userId';
 
   static AppLang read(String? userId) {
+    final String? param = Uri.base.queryParameters['lang'];
+    if (param == 'en') return AppLang.en;
+    if (param == 'ar') return AppLang.ar;
     try {
       final String? own = html.window.localStorage[keyFor(userId)];
       final String? last = html.window.localStorage[lastKey];
