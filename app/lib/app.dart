@@ -351,7 +351,7 @@ class _Splash extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: Text(
-              'ن',
+              tr('ن'),
               style: TextStyle(
                 fontFamily: AppText.display,
                 fontSize: 34,
@@ -429,7 +429,7 @@ class _BootOverlay extends StatelessWidget {
                 ],
               ),
               child: Text(
-                'ن',
+                tr('ن'),
                 style: TextStyle(
                   fontFamily: AppText.display,
                   fontSize: 30,

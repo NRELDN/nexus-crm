@@ -261,12 +261,16 @@ class GradientButton extends StatelessWidget {
               Icon(icon, size: compact ? 15 : 17, color: AppColors.onAccent),
               const SizedBox(width: 7),
             ],
-            Text(
-              label,
-              style: AppText.label.copyWith(
-                color: AppColors.onAccent,
-                fontWeight: FontWeight.w700,
-                fontSize: compact ? 12 : 13,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.label.copyWith(
+                  color: AppColors.onAccent,
+                  fontWeight: FontWeight.w700,
+                  fontSize: compact ? 12 : 13,
+                ),
               ),
             ),
           ],
@@ -298,7 +302,14 @@ class GhostButton extends StatelessWidget {
               Icon(icon, size: 15, color: AppColors.textSoft),
               const SizedBox(width: 6),
             ],
-            Text(label, style: AppText.label.copyWith(color: AppColors.textSoft)),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.label.copyWith(color: AppColors.textSoft),
+              ),
+            ),
           ],
         ),
       ),
@@ -371,5 +382,51 @@ class MetaLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(text, style: AppText.bodySm.copyWith(color: color ?? AppColors.textMuted));
+  }
+}
+
+/// Renders an English sentence containing isolated Arabic spans (`\u2067...\u2069`)
+/// as separate LTR/RTL runs inside a [Wrap], so CanvasKit never reorders words
+/// across scripts or breaks Arabic glyph joining.
+class MixedText extends StatelessWidget {
+  const MixedText(this.text, {super.key, this.style});
+
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isEnglish || !text.contains('\u2067')) {
+      return Text(text.replaceAll('\u2067', '').replaceAll('\u2069', ''), style: style);
+    }
+    final RegExp pattern = RegExp(r'\u2067([^\u2069]+)\u2069');
+    final List<Widget> runs = <Widget>[];
+    int pos = 0;
+    for (final RegExpMatch m in pattern.allMatches(text)) {
+      if (m.start > pos) {
+        runs.add(Directionality(
+          textDirection: TextDirection.ltr,
+          child: Text(text.substring(pos, m.start), style: style),
+        ));
+      }
+      runs.add(Directionality(
+        textDirection: TextDirection.rtl,
+        child: Text(
+          m.group(1)!,
+          style: (style ?? const TextStyle()).copyWith(fontFamily: AppText.body),
+        ),
+      ));
+      pos = m.end;
+    }
+    if (pos < text.length) {
+      runs.add(Directionality(
+        textDirection: TextDirection.ltr,
+        child: Text(text.substring(pos), style: style),
+      ));
+    }
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: runs,
+    );
   }
 }

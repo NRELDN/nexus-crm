@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/formatting/ar.dart';
 import '../../core/state/crm_store.dart';
 import '../../core/i18n/lang.dart';
 import '../../data/models/app_user.dart';
@@ -206,8 +207,9 @@ class _AppShellState extends State<AppShell> {
         // Primary action, thumb height, above the floating nav. The header
         // button is hidden on phones, so this is the only way in at 390px.
         if (widget.user?.can(_fabPermission ?? '') ?? true)
-          Positioned(
-            left: 16,
+          Positioned.directional(
+            textDirection: appDirection,
+            end: 16,
             bottom: 92,
             child: SafeArea(
               top: false,
@@ -306,7 +308,7 @@ class _Rail extends StatelessWidget {
             const _BrandBlock(),
             const SizedBox(height: Gap.xl),
             Align(
-              alignment: Alignment.centerRight,
+              alignment: AlignmentDirectional.centerStart,
               child: StableNavRail(destinations: destinations, index: index, onSelected: onSelected),
             ),
             const Spacer(),
@@ -321,7 +323,7 @@ class _Rail extends StatelessWidget {
                   const SizedBox(height: 6),
                   AnimatedCounter(
                     value: store.wonValue,
-                    format: (double v) => '${(v / 1000000).toStringAsFixed(2)} مليون',
+                    format: (double v) => Ar.compactMoney(v),
                     style: AppText.metricLg,
                   ),
                   const SizedBox(height: 8),
@@ -422,18 +424,19 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final double gap = compact ? 6 : 8;
     return Padding(
-      padding: EdgeInsets.fromLTRB(compact ? 16 : 24, compact ? 12 : 18, compact ? 16 : 24, 8),
+      padding: EdgeInsets.fromLTRB(compact ? 12 : 24, compact ? 12 : 18, compact ? 12 : 24, 8),
       child: Row(
         children: <Widget>[
           if (compact) ...<Widget>[
             const _BrandBlock(),
-            const SizedBox(width: Gap.md),
+            const SizedBox(width: 6),
           ],
           if (!compact)
             Expanded(
               child: Align(
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerStart,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: 460),
                   child: Pressable(
@@ -471,8 +474,8 @@ class _TopBar extends StatelessWidget {
             )
           else
             const Spacer(),
-          const SizedBox(width: Gap.md),
           if (!compact) ...<Widget>[
+            const SizedBox(width: Gap.md),
             Row(
               children: <Widget>[
                 SpringSwitch(value: live, onChanged: onLiveChanged, label: tr('تحديث مباشر')),
@@ -490,19 +493,19 @@ class _TopBar extends StatelessWidget {
           ],
           if (compact) ...<Widget>[
             _IconAction(icon: Icons.bolt_rounded, onTap: () => CommandPalette.open(context)),
-            const SizedBox(width: 8),
+            SizedBox(width: gap),
           ],
           _IconAction(
             icon: Icons.notifications_none_rounded,
             count: user == null ? 0 : NotificationStore().unreadFor(user!.id),
             onTap: onOpenNotifications ?? () {},
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: gap),
           _IconAction(
             icon: light ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
             onTap: onToggleTheme ?? () {},
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: gap),
           // Arabic and English, one tap apart. The pill shows the language you
           // would switch to, which is how every bilingual app labels it.
           Pressable(
@@ -526,7 +529,7 @@ class _TopBar extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: compact ? 8 : 12),
           _UserMenu(user: user, onSignOut: onSignOut, onOpenUsers: onOpenUsers),
         ],
       ),
@@ -561,9 +564,10 @@ class _IconAction extends StatelessWidget {
             child: Icon(icon, size: 18, color: AppColors.text),
           ),
           if (count > 0)
-            Positioned(
+            Positioned.directional(
+              textDirection: appDirection,
               top: 3,
-              right: 3,
+              end: 3,
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                 constraints: BoxConstraints(minWidth: 16),

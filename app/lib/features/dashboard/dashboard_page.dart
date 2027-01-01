@@ -250,9 +250,9 @@ class _RevenueCard extends StatelessWidget {
           const SizedBox(height: Gap.md),
           Row(
             children: <Widget>[
-              _MiniStat(label: tr('أفضل شهر'), value: '${best.label} · ${best.actual.toStringAsFixed(2)}'),
+              _MiniStat(label: tr('أفضل شهر'), value: '${tr(best.label)} · ${best.actual.toStringAsFixed(2)}'),
               _MiniStat(label: tr('نمو سنوي'), value: '+18.6%'),
-              _MiniStat(label: tr('متوسط سعر الوحدة'), value: isEnglish ? 'EGP 4.1M' : '4.1 مليون'),
+              _MiniStat(label: tr('متوسط سعر الوحدة'), value: isEnglish ? 'EGP 4.1M' : '4.1 مليون ج.م'),
             ],
           ),
         ],
@@ -336,7 +336,14 @@ class _TodayCard extends StatelessWidget {
                   children: <Widget>[
                     Text(tr('معاينات ومهام النهاردة'), style: AppText.titleLg),
                     const SizedBox(height: 2),
-                    Text('${open.length} ${tr('معاينات ومهام لسه مفتوحة')}', style: AppText.bodySm),
+                    Text(
+                      isEnglish
+                          ? (open.length == 1
+                              ? '1 open viewing or task'
+                              : '${open.length} open viewings and tasks')
+                          : '${open.length} ${tr('معاينات ومهام لسه مفتوحة')}',
+                      style: AppText.bodySm,
+                    ),
                   ],
                 ),
               ),
@@ -366,7 +373,7 @@ class _TodayCard extends StatelessWidget {
             children: <Widget>[
               GhostButton(
                 label: tr('كل المهام'),
-                icon: Icons.arrow_back_rounded,
+                icon: Icons.arrow_forward_rounded,
                 onTap: () => ShellNav.of(context)?.goTo(3),
               ),
               const Spacer(),
@@ -448,7 +455,7 @@ class _DealRow extends StatelessWidget {
             children: <Widget>[
               Text(Ar.compactMoney(deal.value), style: AppText.titleMd.copyWith(fontSize: 13)),
               const SizedBox(height: 2),
-              Text(stageName, style: AppText.bodySm.copyWith(color: AppColors.cyan, fontSize: 10.5)),
+              Text(tr(stageName), style: AppText.bodySm.copyWith(color: AppColors.cyan, fontSize: 10.5)),
             ],
           ),
         ],
@@ -570,14 +577,14 @@ class _BriefingCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Padding(
-                    padding: EdgeInsets.only(top: 6, left: 8),
+                    padding: EdgeInsetsDirectional.only(top: 6, end: 8),
                     child: Container(
                       width: 5,
                       height: 5,
                       decoration: BoxDecoration(shape: BoxShape.circle, color: accent.withValues(alpha: 0.8)),
                     ),
                   ),
-                  Expanded(child: Text(line, style: AppText.bodySm.copyWith(color: AppColors.textSoft))),
+                  Expanded(child: MixedText(line, style: AppText.bodySm.copyWith(color: AppColors.textSoft))),
                 ],
               ),
             ),
@@ -597,7 +604,7 @@ void _exportLeads(BuildContext context) {
     SnackBar(
       content: Text(
         isEnglish
-            ? 'Exported ${store.contacts.length} leads'
+            ? 'Exported ${store.contacts.length} ${store.contacts.length == 1 ? 'lead' : 'leads'}'
             : '${tr('تم تصدير')} ${store.contacts.length} عميل',
         style: AppText.bodyMd,
       ),
